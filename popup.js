@@ -6,10 +6,7 @@
     "enabled",
     "hideRightRail",
     "unreadContrast",
-    "classicFlatStyle",
-    "hideAvatars",
     "hideClutter",
-    "compactChrome",
   ];
 
   const controlsEl = document.getElementById("controls");

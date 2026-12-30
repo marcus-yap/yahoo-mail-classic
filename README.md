@@ -26,10 +26,7 @@ All options toggle live from the toolbar popup (no page reload required):
 | **Hide right rail** | On | Collapses `novation-right-rail` into a transparent edge spacer. Toggle off anytime for Yahoo's Settings, Calendar, or Contacts icons. |
 | **Right margin slider** | `16px` | Adjusts the right-edge breathing room live from `0px` to `48px`. |
 | **High-contrast unread** | On | Tints unread rows with a left accent bar and bold sender/subject/date, dims read rows, and adapts automatically to **Light** and **Dark** mode. |
-| **Classic flat list** | On | Adds subtle `1px` inset row dividers, flattens pane corners, and aligns dates with `tabular-nums`. |
-| **Hide sender avatars** | On | Removes circular sender logos and initials (`avatar-search-by-sender`) for clean text-only columns. |
 | **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers (never inside email bodies), Yahoo Scout / TLDR AI cards, and Mail Plus upsells. |
-| **Compact chrome** | On | Tightens row padding, unread-dot spacing, and left-sidebar items without altering virtualized row heights. |
 
 ## Why It Survives Yahoo Mail Updates
 

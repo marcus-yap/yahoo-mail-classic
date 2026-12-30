@@ -41,10 +41,7 @@
     setBoolAttr(root, "data-ymc-enabled", Boolean(settings.enabled));
     setBoolAttr(root, "data-ymc-hide-right-rail", Boolean(settings.hideRightRail));
     setBoolAttr(root, "data-ymc-unread-contrast", Boolean(settings.unreadContrast));
-    setBoolAttr(root, "data-ymc-classic-flat-style", Boolean(settings.classicFlatStyle));
-    setBoolAttr(root, "data-ymc-hide-avatars", Boolean(settings.hideAvatars));
     setBoolAttr(root, "data-ymc-hide-clutter", Boolean(settings.hideClutter));
-    setBoolAttr(root, "data-ymc-compact-chrome", Boolean(settings.compactChrome));
 
     const marginValue = `${clampMargin(settings.rightMarginPx)}px`;
     if (root.style.getPropertyValue("--ymc-right-margin") !== marginValue) {
@@ -285,17 +282,12 @@
       }
     };
 
-    if (settings.enabled) {
+    const needRowScanner = Boolean(settings.enabled && settings.unreadContrast);
+    if (needRowScanner) {
       runWhenBodyReady(() => {
         syncTheme(true);
         // Re-check once after initial SPA hydration in case Yahoo applies its dark theme asynchronously
         setTimeout(() => syncTheme(true), 800);
-      });
-    }
-
-    const needRowScanner = Boolean(settings.enabled && settings.unreadContrast);
-    if (needRowScanner) {
-      runWhenBodyReady(() => {
         startObserver();
         scheduleScan();
       });

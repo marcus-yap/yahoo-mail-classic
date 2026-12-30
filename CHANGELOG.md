@@ -2,6 +2,13 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.1.0] - 2026-12-31
+
+### Removed
+- Removed **Classic flat list & row dividers** (`classicFlatStyle`), **Hide sender avatars** (`hideAvatars`), and **Compact chrome** (`compactChrome`) toggles, styles, and root attributes.
+- Simplified `classic-ui.css` to apply the unread accent bar directly on unread rows without modifying read rows' native Yahoo borders/shadows, and cleaned up removed legacy keys from `chrome.storage.local` on install/update.
+- Scoped initial theme detection in `content.js` to run only when **High-contrast unread** is enabled.
+
 ## [2.0.0] - 2026-12-31
 
 ### Added

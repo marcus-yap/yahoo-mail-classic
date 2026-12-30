@@ -5,9 +5,6 @@
     hideRightRail: true,
     rightMarginPx: 16,
     unreadContrast: true,
-    classicFlatStyle: true,
-    hideAvatars: true,
     hideClutter: true,
-    compactChrome: true,
   });
 })(typeof self !== "undefined" ? self : window);

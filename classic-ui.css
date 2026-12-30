@@ -25,8 +25,6 @@
   --ymc-read-snippet: #6b7280;
 
   --ymc-selected-bg: #e2d4fc;
-  --ymc-row-divider: rgba(15, 23, 42, 0.08);
-  --ymc-pane-border: rgba(15, 23, 42, 0.12);
 }
 
 html[data-ymc-theme="dark"] {
@@ -42,8 +40,6 @@ html[data-ymc-theme="dark"] {
   --ymc-read-snippet: #71717a;
 
   --ymc-selected-bg: #37285c;
-  --ymc-row-divider: rgba(255, 255, 255, 0.08);
-  --ymc-pane-border: rgba(255, 255, 255, 0.12);
 }
 
 /* ==========================================================================
@@ -77,39 +73,14 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
 }
 
 /* ==========================================================================
-   2. Composable Row Inset Shadows (Unread Bar + Classic Divider)
-   ========================================================================== */
-
-html:not([data-ymc-enabled="false"]) [data-test-id^="message-list-item"] {
-  --ymc-bar-shadow: 0 0 0 0 transparent;
-  --ymc-div-shadow: 0 0 0 0 transparent;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state="unread"] {
-  --ymc-bar-shadow: inset 4px 0 0 0 var(--ymc-unread-bar);
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
-  [data-test-id^="message-list-item"] {
-  --ymc-div-shadow: inset 0 -1px 0 0 var(--ymc-row-divider);
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state],
-html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
-  [data-test-id^="message-list-item"] {
-  box-shadow: var(--ymc-bar-shadow), var(--ymc-div-shadow) !important;
-}
-
-/* ==========================================================================
-   3. High-Contrast Unread vs. Read Rows
+   2. High-Contrast Unread vs. Read Rows
    ========================================================================== */
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
   [data-test-id^="message-list-item"][data-ymc-state="unread"] {
   background-color: var(--ymc-unread-bg) !important;
   color: var(--ymc-unread-fg) !important;
+  box-shadow: inset 4px 0 0 0 var(--ymc-unread-bar) !important;
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
@@ -175,46 +146,7 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
 }
 
 /* ==========================================================================
-   4. Classic Flat List & Crisp Pane Edges
-   ========================================================================== */
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
-  [data-test-id^="message-list-item"] {
-  border-radius: 0 !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
-  :is(
-    main,
-    [role="main"],
-    [data-test-id="mail-app-component"],
-    [data-test-id="virtual-list-container"],
-    [data-test-id="full-pane"]
-  ) {
-  border-radius: 4px !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
-  [id^="email-date-"] {
-  font-variant-numeric: tabular-nums !important;
-}
-
-/* ==========================================================================
-   5. Hide Sender Avatars / Brand Logos
-   ========================================================================== */
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-avatars="false"])
-  [data-test-id^="message-list-item"]
-  :is(
-    [data-test-id="avatar-search-by-sender"],
-    [data-test-id*="avatar" i],
-    [data-test-id="contact-photo"]
-  ) {
-  display: none !important;
-}
-
-/* ==========================================================================
-   6. Hide Ads, AI Clutter & Upsells
+   3. Hide Ads, AI Clutter & Upsells
    ========================================================================== */
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
@@ -247,30 +179,4 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
     [data-test-id="message-view-body-content"] *
   ) {
   display: none !important;
-}
-
-/* ==========================================================================
-   7. Compact Chrome & Tighter Spacing (Preserves Virtualized Row Heights)
-   ========================================================================== */
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
-  [data-test-id^="message-list-item"] {
-  padding-left: 8px !important;
-  padding-right: 10px !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
-  [data-test-id^="message-list-item"]
-  [data-test-id="unread-indicator"] {
-  width: 14px !important;
-  min-width: 14px !important;
-  margin-right: 4px !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
-  [data-test-id="expanded-left-rail"]
-  [data-test-id="menu-list-item"] {
-  min-height: 30px !important;
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
 }

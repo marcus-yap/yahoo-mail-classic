@@ -24,8 +24,12 @@ async function updateBadge(isEnabled) {
 
 chrome.runtime.onInstalled.addListener(async () => {
   const existing = await chrome.storage.local.get(null);
-  const merged = { ...DEFAULTS, ...existing };
+  const merged = { ...DEFAULTS };
+  for (const key of Object.keys(DEFAULTS)) {
+    if (key in existing) merged[key] = existing[key];
+  }
   await chrome.storage.local.set(merged);
+  await chrome.storage.local.remove(["classicFlatStyle", "hideAvatars", "compactChrome"]);
   await updateBadge(Boolean(merged.enabled));
 });
 
