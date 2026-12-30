@@ -1,0 +1,27 @@
+/* Adjust --ym-right-margin to change the right-side breathing room (e.g., 12px, 16px, 24px). */
+:root {
+  --ym-right-margin: 16px;
+}
+
+/* Collapse Yahoo Mail's right rail into a transparent spacer instead of removing DOM nodes. */
+html:not([data-ym-show-right-rail="true"]) section[data-test-id="novation-right-rail"],
+html:not([data-ym-show-right-rail="true"]) [data-test-id="novation-right-rail"] {
+  width: var(--ym-right-margin) !important;
+  min-width: var(--ym-right-margin) !important;
+  max-width: var(--ym-right-margin) !important;
+  flex: 0 0 var(--ym-right-margin) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Hide all content inside the right rail so nothing is visible or focusable. */
+html:not([data-ym-show-right-rail="true"]) section[data-test-id="novation-right-rail"] > *,
+html:not([data-ym-show-right-rail="true"]) [data-test-id="novation-right-rail"] > *,
+html:not([data-ym-show-right-rail="true"]) #right-rail-container {
+  display: none !important;
+}

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Yahoo Mail Right Rail Blocker",
+  "version": "1.0.0",
+  "description": "Hides the Yahoo Mail right rail sidebar (novation-right-rail). Click the toolbar icon to toggle visibility.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Yahoo Mail Right Rail: Hidden (click to show)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.yahoo.com/*",
+        "https://*.mail.yahoo.com/*"
+      ],
+      "css": [
+        "hide-right-rail.css"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
