@@ -1,0 +1,276 @@
+/*
+ * Yahoo Mail Classic Enhancer — Resilient Stylesheet
+ *
+ * Design rules for low maintenance across Yahoo Mail UI updates:
+ *   1. Never target Yahoo's obfuscated/hashed Atomic CSS classes.
+ *   2. Only target stable WAI-ARIA roles, data-test-id hooks, and semantic id prefixes.
+ *   3. Never override JS-managed virtualized row heights (avoids scroll glitches).
+ *   4. Hide via CSS (display: none) instead of deleting React DOM nodes.
+ *   5. Negative-default attribute gates avoid flicker at document_start.
+ */
+
+:root {
+  --ymc-right-margin: 16px;
+
+  /* Light theme palette */
+  --ymc-unread-bg: #f3effe;
+  --ymc-unread-bg-hover: #e8defd;
+  --ymc-unread-fg: #111827;
+  --ymc-unread-snippet: #374151;
+  --ymc-unread-bar: #6001d2;
+
+  --ymc-read-bg: #f7f8fa;
+  --ymc-read-bg-hover: #eef0f4;
+  --ymc-read-fg: #4b5563;
+  --ymc-read-snippet: #6b7280;
+
+  --ymc-selected-bg: #e2d4fc;
+  --ymc-row-divider: rgba(15, 23, 42, 0.08);
+  --ymc-pane-border: rgba(15, 23, 42, 0.12);
+}
+
+html[data-ymc-theme="dark"] {
+  --ymc-unread-bg: #262138;
+  --ymc-unread-bg-hover: #312a4a;
+  --ymc-unread-fg: #f8fafc;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #a855f7;
+
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: rgba(255, 255, 255, 0.055);
+  --ymc-read-fg: #9ca3af;
+  --ymc-read-snippet: #71717a;
+
+  --ymc-selected-bg: #37285c;
+  --ymc-row-divider: rgba(255, 255, 255, 0.08);
+  --ymc-pane-border: rgba(255, 255, 255, 0.12);
+}
+
+/* ==========================================================================
+   1. Right Rail -> Transparent Configurable Spacer
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+  section[data-test-id="novation-right-rail"],
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+  [data-test-id="novation-right-rail"] {
+  width: var(--ymc-right-margin) !important;
+  min-width: var(--ymc-right-margin) !important;
+  max-width: var(--ymc-right-margin) !important;
+  flex: 0 0 var(--ymc-right-margin) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+  section[data-test-id="novation-right-rail"] > *,
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+  [data-test-id="novation-right-rail"] > *,
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+  #right-rail-container {
+  display: none !important;
+}
+
+/* ==========================================================================
+   2. Composable Row Inset Shadows (Unread Bar + Classic Divider)
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]) [data-test-id^="message-list-item"] {
+  --ymc-bar-shadow: 0 0 0 0 transparent;
+  --ymc-div-shadow: 0 0 0 0 transparent;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="unread"] {
+  --ymc-bar-shadow: inset 4px 0 0 0 var(--ymc-unread-bar);
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
+  [data-test-id^="message-list-item"] {
+  --ymc-div-shadow: inset 0 -1px 0 0 var(--ymc-row-divider);
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state],
+html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
+  [data-test-id^="message-list-item"] {
+  box-shadow: var(--ymc-bar-shadow), var(--ymc-div-shadow) !important;
+}
+
+/* ==========================================================================
+   3. High-Contrast Unread vs. Read Rows
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="unread"] {
+  background-color: var(--ymc-unread-bg) !important;
+  color: var(--ymc-unread-fg) !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="unread"]:hover {
+  background-color: var(--ymc-unread-bg-hover) !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="unread"]
+  :is(
+    [id^="email-sender-"],
+    [id^="email-subject-"]:not([id*="snippet"]),
+    [id^="email-date-"],
+    [data-test-id="senders"],
+    [data-test-id="message-subject"]
+  ) {
+  color: var(--ymc-unread-fg) !important;
+  font-weight: 700 !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="unread"]
+  :is([id^="email-snippet-"], [data-test-id="message-snippet"]) {
+  color: var(--ymc-unread-snippet) !important;
+  font-weight: 400 !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="read"] {
+  background-color: var(--ymc-read-bg) !important;
+  color: var(--ymc-read-fg) !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="read"]:hover {
+  background-color: var(--ymc-read-bg-hover) !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="read"]
+  :is(
+    [id^="email-sender-"],
+    [id^="email-subject-"]:not([id*="snippet"]),
+    [id^="email-date-"],
+    [data-test-id="senders"],
+    [data-test-id="message-subject"]
+  ) {
+  color: var(--ymc-read-fg) !important;
+  font-weight: 400 !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state="read"]
+  :is([id^="email-snippet-"], [data-test-id="message-snippet"]) {
+  color: var(--ymc-read-snippet) !important;
+  font-weight: 400 !important;
+}
+
+/* Checked rows stay clearly highlighted */
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"]:has([role="checkbox"][aria-checked="true"]) {
+  background-color: var(--ymc-selected-bg) !important;
+}
+
+/* ==========================================================================
+   4. Classic Flat List & Crisp Pane Edges
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
+  [data-test-id^="message-list-item"] {
+  border-radius: 0 !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
+  :is(
+    main,
+    [role="main"],
+    [data-test-id="mail-app-component"],
+    [data-test-id="virtual-list-container"],
+    [data-test-id="full-pane"]
+  ) {
+  border-radius: 4px !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-classic-flat-style="false"])
+  [id^="email-date-"] {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ==========================================================================
+   5. Hide Sender Avatars / Brand Logos
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-avatars="false"])
+  [data-test-id^="message-list-item"]
+  :is(
+    [data-test-id="avatar-search-by-sender"],
+    [data-test-id*="avatar" i],
+    [data-test-id="contact-photo"]
+  ) {
+  display: none !important;
+}
+
+/* ==========================================================================
+   6. Hide Ads, AI Clutter & Upsells
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
+  :is(
+    [data-test-id="right-rail-ad"],
+    [data-test-id="search-ad"],
+    [data-test-id="infinite-scroll-AD"],
+    [data-test-id^="pencil-ad"],
+    [data-test-id^="taboola-ad-"],
+    [data-test-id="darla-container"],
+    [data-test-id="gam-iframe"],
+    [data-test-id="video-container"],
+    [data-test-id="tldr-inbox-list-opt-in-card"],
+    [data-test-id*="tldr" i],
+    [data-test-id*="ai-summary" i],
+    [data-test-id*="upsell" i],
+    [data-test-id*="mail-plus" i],
+    [aria-label="Advertisement" i],
+    [aria-label="Summarize with Yahoo Scout" i],
+    iframe[src*="ads.yahoo" i],
+    iframe[src*="amazon-adsystem" i],
+    iframe[title*="advertis" i]
+  ) {
+  display: none !important;
+}
+
+/* Hide Taboola sponsored wrappers without ever touching links inside actual email bodies */
+html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
+  div:has(> a[href^="https://api.taboola.com/"]):not(
+    [data-test-id="message-view-body-content"] *
+  ) {
+  display: none !important;
+}
+
+/* ==========================================================================
+   7. Compact Chrome & Tighter Spacing (Preserves Virtualized Row Heights)
+   ========================================================================== */
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
+  [data-test-id^="message-list-item"] {
+  padding-left: 8px !important;
+  padding-right: 10px !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
+  [data-test-id^="message-list-item"]
+  [data-test-id="unread-indicator"] {
+  width: 14px !important;
+  min-width: 14px !important;
+  margin-right: 4px !important;
+}
+
+html:not([data-ymc-enabled="false"]):not([data-ymc-compact-chrome="false"])
+  [data-test-id="expanded-left-rail"]
+  [data-test-id="menu-list-item"] {
+  min-height: 30px !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}

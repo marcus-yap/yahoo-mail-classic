@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yahoo Mail Classic Enhancer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="title-group">
+        <img src="icons/icon48.png" alt="" class="logo" />
+        <div>
+          <h1>Yahoo Mail Classic</h1>
+          <p class="subtitle">Zero-class-hash UI tweaks</p>
+        </div>
+      </div>
+      <label class="switch" title="Master toggle">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <main id="controls" class="controls">
+      <div class="row">
+        <div class="row-text">
+          <label for="hideRightRail" class="row-title">Hide right rail</label>
+          <span class="row-desc">Toggle off anytime for Yahoo Settings</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="hideRightRail" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="marginGroup" class="sub-row">
+        <div class="sub-row-header">
+          <label for="rightMarginPx">Right margin</label>
+          <output id="rightMarginVal" for="rightMarginPx">16px</output>
+        </div>
+        <input
+          type="range"
+          id="rightMarginPx"
+          min="0"
+          max="48"
+          step="2"
+          value="16"
+        />
+      </div>
+
+      <div class="row">
+        <div class="row-text">
+          <label for="unreadContrast" class="row-title">High-contrast unread</label>
+          <span class="row-desc">Tint, bold text &amp; accent bar (auto light/dark)</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="unreadContrast" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="row-text">
+          <label for="classicFlatStyle" class="row-title">Classic flat list</label>
+          <span class="row-desc">Subtle row dividers, flatter panes &amp; aligned dates</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="classicFlatStyle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="row-text">
+          <label for="hideAvatars" class="row-title">Hide sender avatars</label>
+          <span class="row-desc">Clean text-only sender &amp; subject columns</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="hideAvatars" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="row-text">
+          <label for="hideClutter" class="row-title">Hide ads, AI &amp; upsells</label>
+          <span class="row-desc">Ad slots, Yahoo Scout/TLDR &amp; Mail Plus promos</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="hideClutter" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="row-text">
+          <label for="compactChrome" class="row-title">Compact chrome</label>
+          <span class="row-desc">Tighter row padding &amp; slimmer sidebar items</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="compactChrome" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="tip">Tip: Also set Yahoo Settings &rarr; Density &rarr; Compact</span>
+      <button type="button" id="resetBtn" class="reset-btn">Reset</button>
+    </footer>
+
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Yahoo Mail Right Rail Blocker",
-  "version": "1.0.0",
-  "description": "Hides the Yahoo Mail right rail sidebar (novation-right-rail). Click the toolbar icon to toggle visibility.",
+  "name": "Yahoo Mail Classic Enhancer",
+  "version": "2.0.0",
+  "description": "Restores a clean, high-contrast Classic look to Yahoo Mail: hides the right rail with a custom margin, boosts unread contrast, strips avatars/ads/AI clutter, and flattens panes.",
   "permissions": [
     "storage"
   ],
   "action": {
-    "default_title": "Yahoo Mail Right Rail: Hidden (click to show)",
+    "default_title": "Yahoo Mail Classic Enhancer",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -29,9 +30,10 @@
         "https://*.mail.yahoo.com/*"
       ],
       "css": [
-        "hide-right-rail.css"
+        "classic-ui.css"
       ],
       "js": [
+        "config.js",
         "content.js"
       ],
       "run_at": "document_start"
