@@ -12,11 +12,15 @@
         <img src="icons/icon48.png" alt="" class="logo" />
         <div>
           <h1>Yahoo Mail Classic</h1>
-          <p class="subtitle">Zero-class-hash UI tweaks</p>
+          <p id="versionText" class="subtitle">Classic UI</p>
         </div>
       </div>
       <label class="switch" title="Master toggle">
-        <input type="checkbox" id="enabled" />
+        <input
+          type="checkbox"
+          id="enabled"
+          aria-label="Enable Yahoo Mail Classic Enhancer"
+        />
         <span class="slider"></span>
       </label>
     </header>
@@ -36,7 +40,7 @@
       <div id="marginGroup" class="sub-row">
         <div class="sub-row-header">
           <label for="rightMarginPx">Right margin</label>
-          <output id="rightMarginVal" for="rightMarginPx">16px</output>
+          <output id="rightMarginVal" for="rightMarginPx" aria-live="polite">16px</output>
         </div>
         <input
           type="range"

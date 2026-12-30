@@ -17,6 +17,12 @@
   const marginInput = document.getElementById("rightMarginPx");
   const marginOutput = document.getElementById("rightMarginVal");
   const resetBtn = document.getElementById("resetBtn");
+  const versionText = document.getElementById("versionText");
+
+  if (versionText && chrome.runtime && chrome.runtime.getManifest) {
+    const { version } = chrome.runtime.getManifest();
+    versionText.textContent = `Classic UI • v${version}`;
+  }
 
   function render(state) {
     for (const key of BOOL_KEYS) {
@@ -63,7 +69,13 @@
     savePartial({ rightMarginPx: val });
   });
 
+  let resetTimer = null;
   resetBtn.addEventListener("click", () => {
     chrome.storage.local.set({ ...DEFAULTS });
+    resetBtn.textContent = "Reset ✓";
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      resetBtn.textContent = "Reset";
+    }, 900);
   });
 })();

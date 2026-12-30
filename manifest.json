@@ -1,7 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Yahoo Mail Classic Enhancer",
+  "short_name": "YM Classic",
   "version": "2.0.0",
+  "homepage_url": "https://github.com/marcus-yap/yahoo-mail-classic",
   "description": "Restores a clean, high-contrast Classic look to Yahoo Mail: hides the right rail with a custom margin, boosts unread contrast, strips avatars/ads/AI clutter, and flattens panes.",
   "permissions": [
     "storage"
