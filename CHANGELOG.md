@@ -2,6 +2,31 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.2.0] - 2027-01-02
+
+### Added
+- Keyboard shortcut (`Alt+Shift+Y` by default) to pause or resume all tweaks; the popup shows the current binding.
+- Zero-dependency end-to-end tests (`tests/`) that load the extension into real Chrome or Edge against a synthetic inbox, run in CI.
+- `scripts/validate.mjs` now enforces WCAG AA row contrast, the 132-character store description limit, and a changelog entry per version.
+- `32px` icon for high-DPI toolbars, and `minimum_chrome_version` (`111`).
+
+### Fixed
+- Rows identified only by font weight no longer get stuck on their first state after being read or recycled while scrolling.
+- Unread rows no longer turn "read" when the message list is hidden, such as while a message is open.
+- Read/unread changes made by updating status text in place are now picked up.
+- A row whose label merely contains the word "unread" in its subject is no longer marked unread.
+- Theme changes applied to `<html>` are now detected, and a change that lands between checks is no longer missed.
+- Ad, AI, and upsell rules can no longer hide content inside an email body (previously only the Taboola rule was scoped).
+- Clearing extension storage now restores defaults instead of switching everything off.
+- Read-row snippets, selected rows, and popup switches now have sufficient contrast.
+- Paused popup controls can no longer be reached and changed with the keyboard.
+- Popup switches no longer animate from "off" each time the popup opens.
+
+### Changed
+- Only rows touched by a page change are re-examined, instead of every row on any change (for example while typing a message).
+- Settings loading and validation live in one place (`config.js`) shared by the content script, popup, and service worker.
+- Shortened the manifest description to fit the extension stores.
+
 ## [2.1.0] - 2026-12-31
 
 ### Removed

@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "Yahoo Mail Classic Enhancer",
   "short_name": "YM Classic",
-  "version": "2.1.0",
+  "version": "2.2.0",
+  "minimum_chrome_version": "111",
   "homepage_url": "https://github.com/marcus-yap/yahoo-mail-classic",
-  "description": "Restores a cleaner, higher-contrast Yahoo Mail: hides the right rail with a custom margin, boosts unread contrast, and hides ads, AI cards, and upsells.",
+  "description": "A cleaner, higher-contrast Yahoo Mail: hide the right rail, make unread mail stand out, and remove ads, AI cards, and upsells.",
   "permissions": [
     "storage"
   ],
@@ -13,22 +14,31 @@
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
   },
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "background": {
     "service_worker": "background.js"
   },
+  "commands": {
+    "toggle-enabled": {
+      "suggested_key": {
+        "default": "Alt+Shift+Y"
+      },
+      "description": "Pause or resume all tweaks"
+    }
+  },
   "content_scripts": [
     {
       "matches": [
-        "https://mail.yahoo.com/*",
         "https://*.mail.yahoo.com/*"
       ],
       "css": [

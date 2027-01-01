@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  Synthetic stand-in for the Yahoo Mail inbox. It reproduces only the semantic
+  hooks the extension relies on (data-test-id, ids, ARIA); all content is fake.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture inbox</title>
+    <style>
+      body { margin: 0; font: 14px sans-serif; background: #fff; color: #222; }
+      html.dark-theme body { background: #1d1d21; color: #eee; }
+      .app { display: flex; height: 600px; }
+      main { flex: 1; }
+      .rail { width: 300px; background: #eee; padding: 10px; }
+      .row { display: flex; gap: 16px; align-items: center; height: 40px; }
+      .dot { width: 10px; height: 10px; }
+      .dot span { display: block; width: 8px; height: 8px; border-radius: 50%; }
+      .dot.on span { background: rgb(96, 1, 210); }
+      .dot.off span { visibility: hidden; }
+      .bold { font-weight: 700; }
+      .hidden { display: none; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-test-id="mail-app-component">
+      <main role="main">
+        <div data-test-id="pencil-ad-1" id="ad">Ad</div>
+        <div id="taboola"><a href="https://api.taboola.com/x">Sponsored</a></div>
+        <div data-test-id="virtual-list-container" id="list">
+          <div class="row" id="attr-unread" data-test-id="message-list-item-1" data-test-read="false">
+            <span id="email-sender-1">Ada</span><span id="email-subject-1">Attr unread</span><span id="email-snippet-1">snippet</span>
+          </div>
+          <div class="row" id="attr-read" data-test-id="message-list-item-2" data-test-read="true">
+            <button role="checkbox" aria-checked="false">x</button>
+            <span id="email-sender-2">Ben</span><span id="email-subject-2">Attr read</span><span id="email-snippet-2">snippet</span>
+          </div>
+          <div class="row" id="dot-unread" data-test-id="message-list-item-3">
+            <div class="dot on" data-test-id="unread-indicator"><span></span></div>
+            <span id="email-sender-3">Cy</span><span id="email-subject-3">Dot unread</span>
+          </div>
+          <div class="row" id="dot-read" data-test-id="message-list-item-4">
+            <div class="dot off" data-test-id="unread-indicator"><span></span></div>
+            <span id="email-sender-4">Di</span><span id="email-subject-4">Dot read</span>
+          </div>
+          <div class="row" id="aria-unread" data-test-id="message-list-item-5" aria-labelledby="status-5 email-subject-5">
+            <span class="sr" id="status-5">Unread</span>
+            <span id="email-sender-5">Ed</span><span id="email-subject-5">Aria unread</span>
+          </div>
+          <div class="row" id="weight-unread" data-test-id="message-list-item-6">
+            <span id="email-sender-6">Flo</span><span class="bold" id="email-subject-6">Weight unread</span>
+          </div>
+          <div class="row" id="weight-read" data-test-id="message-list-item-7" aria-label="Gus, How to clear unread mail">
+            <span id="email-sender-7">Gus</span><span id="email-subject-7">How to clear unread mail</span>
+          </div>
+        </div>
+        <div data-test-id="message-view-body-content">
+          <div id="body-taboola"><a href="https://api.taboola.com/y">A link somebody emailed you</a></div>
+          <div id="body-ad" aria-label="Advertisement">Newsletter block</div>
+        </div>
+      </main>
+      <section class="rail" data-test-id="novation-right-rail" id="rail">
+        <div id="rail-child">Calendar</div>
+      </section>
+    </div>
+  </body>
+</html>

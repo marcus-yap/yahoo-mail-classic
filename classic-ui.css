@@ -7,6 +7,7 @@
  *   3. Never override JS-managed virtualized row heights (avoids scroll glitches).
  *   4. Hide via CSS (display: none) instead of deleting React DOM nodes.
  *   5. Negative-default attribute gates avoid flicker at document_start.
+ *   6. Row text meets WCAG AA (4.5:1) on every row background (checked by scripts/validate.mjs).
  */
 
 :root {
@@ -22,7 +23,7 @@
   --ymc-read-bg: #f7f8fa;
   --ymc-read-bg-hover: #eef0f4;
   --ymc-read-fg: #4b5563;
-  --ymc-read-snippet: #6b7280;
+  --ymc-read-snippet: #565f6e;
 
   --ymc-selected-bg: #e2d4fc;
 }
@@ -36,8 +37,8 @@ html[data-ymc-theme="dark"] {
 
   --ymc-read-bg: rgba(255, 255, 255, 0.015);
   --ymc-read-bg-hover: rgba(255, 255, 255, 0.055);
-  --ymc-read-fg: #9ca3af;
-  --ymc-read-snippet: #71717a;
+  --ymc-read-fg: #b6bcc8;
+  --ymc-read-snippet: #a1a1aa;
 
   --ymc-selected-bg: #37285c;
 }
@@ -46,8 +47,6 @@ html[data-ymc-theme="dark"] {
    1. Right Rail -> Transparent Configurable Spacer
    ========================================================================== */
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
-  section[data-test-id="novation-right-rail"],
 html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
   [data-test-id="novation-right-rail"] {
   width: var(--ymc-right-margin) !important;
@@ -64,11 +63,7 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
-  section[data-test-id="novation-right-rail"] > *,
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
-  [data-test-id="novation-right-rail"] > *,
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
-  #right-rail-container {
+  :is([data-test-id="novation-right-rail"] > *, #right-rail-container) {
   display: none !important;
 }
 
@@ -78,8 +73,10 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
   [data-test-id^="message-list-item"][data-ymc-state="unread"] {
+  --ymc-row-fg: var(--ymc-unread-fg);
+  --ymc-row-snippet: var(--ymc-unread-snippet);
+  --ymc-row-weight: 700;
   background-color: var(--ymc-unread-bg) !important;
-  color: var(--ymc-unread-fg) !important;
   box-shadow: inset 4px 0 0 0 var(--ymc-unread-bar) !important;
 }
 
@@ -89,29 +86,11 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state="unread"]
-  :is(
-    [id^="email-sender-"],
-    [id^="email-subject-"]:not([id*="snippet"]),
-    [id^="email-date-"],
-    [data-test-id="senders"],
-    [data-test-id="message-subject"]
-  ) {
-  color: var(--ymc-unread-fg) !important;
-  font-weight: 700 !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state="unread"]
-  :is([id^="email-snippet-"], [data-test-id="message-snippet"]) {
-  color: var(--ymc-unread-snippet) !important;
-  font-weight: 400 !important;
-}
-
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
   [data-test-id^="message-list-item"][data-ymc-state="read"] {
+  --ymc-row-fg: var(--ymc-read-fg);
+  --ymc-row-snippet: var(--ymc-read-snippet);
+  --ymc-row-weight: 400;
   background-color: var(--ymc-read-bg) !important;
-  color: var(--ymc-read-fg) !important;
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
@@ -120,7 +99,9 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state="read"]
+  [data-test-id^="message-list-item"][data-ymc-state],
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state]
   :is(
     [id^="email-sender-"],
     [id^="email-subject-"]:not([id*="snippet"]),
@@ -128,14 +109,26 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
     [data-test-id="senders"],
     [data-test-id="message-subject"]
   ) {
-  color: var(--ymc-read-fg) !important;
-  font-weight: 400 !important;
+  color: var(--ymc-row-fg) !important;
+}
+
+/* Suspended while content.js probes Yahoo's own font weight on a row */
+html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+  [data-test-id^="message-list-item"][data-ymc-state]:not([data-ymc-probe])
+  :is(
+    [id^="email-sender-"],
+    [id^="email-subject-"]:not([id*="snippet"]),
+    [id^="email-date-"],
+    [data-test-id="senders"],
+    [data-test-id="message-subject"]
+  ) {
+  font-weight: var(--ymc-row-weight) !important;
 }
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-test-id^="message-list-item"][data-ymc-state="read"]
+  [data-test-id^="message-list-item"][data-ymc-state]
   :is([id^="email-snippet-"], [data-test-id="message-snippet"]) {
-  color: var(--ymc-read-snippet) !important;
+  color: var(--ymc-row-snippet) !important;
   font-weight: 400 !important;
 }
 
@@ -146,7 +139,7 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
 }
 
 /* ==========================================================================
-   3. Hide Ads, AI Clutter & Upsells
+   3. Hide Ads, AI Clutter & Upsells (never inside an email body)
    ========================================================================== */
 
 html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
@@ -159,7 +152,6 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
     [data-test-id="darla-container"],
     [data-test-id="gam-iframe"],
     [data-test-id="video-container"],
-    [data-test-id="tldr-inbox-list-opt-in-card"],
     [data-test-id*="tldr" i],
     [data-test-id*="ai-summary" i],
     [data-test-id*="upsell" i],
@@ -168,15 +160,8 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
     [aria-label="Summarize with Yahoo Scout" i],
     iframe[src*="ads.yahoo" i],
     iframe[src*="amazon-adsystem" i],
-    iframe[title*="advertis" i]
-  ) {
-  display: none !important;
-}
-
-/* Hide Taboola sponsored wrappers without ever touching links inside actual email bodies */
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
-  div:has(> a[href^="https://api.taboola.com/"]):not(
-    [data-test-id="message-view-body-content"] *
-  ) {
+    iframe[title*="advertis" i],
+    div:has(> a[href^="https://api.taboola.com/"])
+  ):not([data-test-id="message-view-body-content"] *) {
   display: none !important;
 }

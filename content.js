@@ -1,332 +1,259 @@
 /*
  * Yahoo Mail Classic Enhancer — Content Script
  *
- * Syncs toggle attributes onto <html> at document_start and classifies visible
- * message rows (unread vs. read) plus active light/dark theme using semantic
- * ARIA/data attributes and computed styles — never obfuscated class names.
+ * Mirrors settings onto <html> as data-ymc-* attributes (classic-ui.css does
+ * the styling) and tags each message row as unread or read using semantic
+ * attributes and computed styles — never obfuscated class names.
  */
 (function () {
   "use strict";
 
-  const DEFAULTS = self.YMC_DEFAULTS;
-  const ROW_SELECTOR = '[data-test-id^="message-list-item"]';
+  const ROW = '[data-test-id^="message-list-item"]';
+  const STATE = "data-ymc-state";
+  const PROBE = "data-ymc-probe";
+  const THEME_INTERVAL_MS = 400;
 
-  let settings = { ...DEFAULTS };
+  const root = document.documentElement;
+  const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+  let settings = YMC.DEFAULTS;
   let observer = null;
-  let rafScheduled = false;
-  let lastThemeCheck = 0;
 
-  function clampMargin(value) {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return DEFAULTS.rightMarginPx;
-    return Math.max(0, Math.min(48, Math.round(num)));
-  }
-
-  function setBoolAttr(root, attrName, value) {
-    const str = value ? "true" : "false";
-    if (root.getAttribute(attrName) !== str) {
-      root.setAttribute(attrName, str);
-    }
+  function setAttr(el, name, value) {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
 
   function applyRootAttributes() {
-    const root = document.documentElement;
-    if (!root) {
-      document.addEventListener("DOMContentLoaded", applyRootAttributes, {
-        once: true,
-      });
-      return;
-    }
-
-    setBoolAttr(root, "data-ymc-enabled", Boolean(settings.enabled));
-    setBoolAttr(root, "data-ymc-hide-right-rail", Boolean(settings.hideRightRail));
-    setBoolAttr(root, "data-ymc-unread-contrast", Boolean(settings.unreadContrast));
-    setBoolAttr(root, "data-ymc-hide-clutter", Boolean(settings.hideClutter));
-
-    const marginValue = `${clampMargin(settings.rightMarginPx)}px`;
-    if (root.style.getPropertyValue("--ymc-right-margin") !== marginValue) {
-      root.style.setProperty("--ymc-right-margin", marginValue);
-    }
+    setAttr(root, "data-ymc-enabled", String(settings.enabled));
+    setAttr(root, "data-ymc-hide-right-rail", String(settings.hideRightRail));
+    setAttr(root, "data-ymc-unread-contrast", String(settings.unreadContrast));
+    setAttr(root, "data-ymc-hide-clutter", String(settings.hideClutter));
+    root.style.setProperty("--ymc-right-margin", `${settings.rightMarginPx}px`);
   }
 
   /* ------------------------------------------------------------------------
-     Theme detection (Light / Dark) from actual rendered surface luminance
+     Theme detection (light / dark) from the rendered surface luminance
      ------------------------------------------------------------------------ */
 
-  function parseOpaqueRgb(colorStr) {
-    if (!colorStr) return null;
-    const match = colorStr.match(
-      /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i
-    );
+  /** Parse a computed color into 0–255 RGB, or null if it is see-through. */
+  function parseOpaqueRgb(color) {
+    const match = /^(rgba?|color)\((?:srgb )?([^)]+)\)$/.exec(color);
     if (!match) return null;
-    const alpha = match[4] === undefined ? 1 : parseFloat(match[4]);
-    if (alpha < 0.2) return null;
-    return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) };
-  }
-
-  function findOpaqueBg(startEl) {
-    let el = startEl;
-    while (el && el !== document.documentElement) {
-      const rgb = parseOpaqueRgb(getComputedStyle(el).backgroundColor);
-      if (rgb) return rgb;
-      el = el.parentElement;
-    }
-    return document.documentElement
-      ? parseOpaqueRgb(getComputedStyle(document.documentElement).backgroundColor)
-      : null;
+    const [r, g, b, alpha = 1] = match[2].split(/[\s,/]+/).map(Number);
+    if (![r, g, b].every(Number.isFinite) || alpha < 0.2) return null;
+    const scale = match[1] === "color" ? 255 : 1;
+    return { r: r * scale, g: g * scale, b: b * scale };
   }
 
   function detectTheme() {
-    const anchor =
+    let el =
       document.querySelector('[data-test-id="virtual-list-container"]') ||
       document.querySelector('[role="main"]') ||
       document.querySelector('[data-test-id="mail-app-component"]') ||
       document.body;
 
-    if (anchor) {
-      const rgb = findOpaqueBg(anchor);
+    for (; el; el = el.parentElement) {
+      const rgb = parseOpaqueRgb(getComputedStyle(el).backgroundColor);
       if (rgb) {
         const luma = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
         return luma < 120 ? "dark" : "light";
       }
     }
-
-    if (
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches
-    ) {
-      return "dark";
-    }
-    return "light";
+    return darkScheme.matches ? "dark" : "light";
   }
 
-  function syncTheme(force) {
-    const root = document.documentElement;
-    if (!root || !document.body) return;
-    const now = performance.now();
-    if (!force && now - lastThemeCheck < 400) return;
-    lastThemeCheck = now;
+  let themeTimer = 0;
 
-    const theme = detectTheme();
-    if (root.getAttribute("data-ymc-theme") !== theme) {
-      root.setAttribute("data-ymc-theme", theme);
-    }
+  function syncTheme() {
+    if (observer) setAttr(root, "data-ymc-theme", detectTheme());
+  }
+
+  /** Detect now, then once more after the page (or a color fade) has settled. */
+  function scheduleThemeSync() {
+    if (themeTimer) return;
+    syncTheme();
+    themeTimer = setTimeout(() => {
+      themeTimer = 0;
+      syncTheme();
+    }, THEME_INTERVAL_MS);
   }
 
   /* ------------------------------------------------------------------------
      Multi-signal unread/read classification (no hashed CSS classes)
      ------------------------------------------------------------------------ */
 
-  function isElementVisible(el) {
-    if (!el) return false;
+  function isVisible(el) {
     const cs = getComputedStyle(el);
-    if (
-      cs.display === "none" ||
-      cs.visibility === "hidden" ||
-      cs.visibility === "collapse" ||
-      parseFloat(cs.opacity) === 0
-    ) {
-      return false;
-    }
+    if (cs.visibility !== "visible" || parseFloat(cs.opacity) === 0) return false;
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }
 
   function hasVisibleUnreadDot(indicator) {
-    if (!isElementVisible(indicator)) return false;
-
-    const children = indicator.querySelectorAll("span, button, svg, i, div");
-    if (children.length === 0) return true;
-
-    for (const el of children) {
-      if (!isElementVisible(el)) continue;
-      const cs = getComputedStyle(el);
-      const hasBg = parseOpaqueRgb(cs.backgroundColor) !== null;
-      const isSvg = el.tagName.toLowerCase() === "svg";
-      if (hasBg || isSvg || el.children.length === 0) {
-        return true;
-      }
-    }
-    return false;
+    if (!isVisible(indicator)) return false;
+    const parts = indicator.querySelectorAll("span, button, svg, i, div");
+    if (parts.length === 0) return true;
+    return Array.from(parts).some(
+      (el) =>
+        isVisible(el) &&
+        (el.childElementCount === 0 ||
+          el.localName === "svg" ||
+          parseOpaqueRgb(getComputedStyle(el).backgroundColor) !== null)
+    );
   }
 
-  function detectUnreadByAria(row) {
-    const labelledBy = row.getAttribute("aria-labelledby");
-    if (labelledBy) {
-      for (const id of labelledBy.split(/\s+/)) {
-        if (!id || !/unread|status/i.test(id)) continue;
-        const ref = document.getElementById(id);
-        if (ref) {
-          const text = (ref.textContent || "").trim();
-          if (/\bunread\b/i.test(text)) return "unread";
-          if (/\bread\b/i.test(text)) return "read";
-        }
-      }
+  function readAriaState(row) {
+    for (const id of (row.getAttribute("aria-labelledby") ?? "").split(/\s+/)) {
+      if (!/unread|status/i.test(id)) continue;
+      const text = document.getElementById(id)?.textContent ?? "";
+      if (/\bunread\b/i.test(text)) return "unread";
+      if (/\bread\b/i.test(text)) return "read";
     }
-
-    const ariaLabel = row.getAttribute("aria-label");
-    if (ariaLabel) {
-      if (/\bunread\b/i.test(ariaLabel)) return "unread";
-    }
-    return null;
+    // Row labels include the subject, so only trust a leading status word.
+    return /^\s*unread\b/i.test(row.getAttribute("aria-label") ?? "") ? "unread" : null;
   }
 
-  function detectRowState(row) {
-    // Signal 1: Explicit Yahoo data-test-read attribute (if present)
+  /** State from Yahoo's explicit signals, or null if the row offers none. */
+  function readExplicitState(row) {
     const readAttr = row.getAttribute("data-test-read");
     if (readAttr === "false") return "unread";
     if (readAttr === "true") return "read";
 
-    // Signal 2: Computed visibility of the semantic unread dot container
     const indicator = row.querySelector('[data-test-id="unread-indicator"]');
-    if (indicator) {
-      return hasVisibleUnreadDot(indicator) ? "unread" : "read";
-    }
+    if (indicator) return hasVisibleUnreadDot(indicator) ? "unread" : "read";
 
-    // Signal 3: WAI-ARIA unread status text
-    const ariaState = detectUnreadByAria(row);
-    if (ariaState) return ariaState;
-
-    // Signal 4 (last-resort fallback): Native computed font-weight of sender/subject.
-    // Only inspect if our attribute is absent so we never read our own override.
-    if (!row.hasAttribute("data-ymc-state")) {
-      const sample =
-        row.querySelector('[id^="email-subject-"]:not([id*="snippet"])') ||
-        row.querySelector('[id^="email-sender-"]');
-      if (sample) {
-        const fw = getComputedStyle(sample).fontWeight;
-        const weight = parseInt(fw, 10);
-        return fw === "bold" || (!Number.isNaN(weight) && weight >= 600)
-          ? "unread"
-          : "read";
-      }
-    }
-
-    return row.getAttribute("data-ymc-state") || null;
+    return readAriaState(row);
   }
 
-  function scanVisibleRows() {
-    if (!settings.enabled || !settings.unreadContrast) return;
-    if (!document.body) return;
+  function readWeightState(row) {
+    const sample =
+      row.querySelector('[id^="email-subject-"]:not([id*="snippet"])') ||
+      row.querySelector('[id^="email-sender-"]');
+    if (!sample) return null;
+    return Number(getComputedStyle(sample).fontWeight) >= 600 ? "unread" : "read";
+  }
 
-    syncTheme(false);
+  function classifyRows(rows) {
+    const states = new Map();
+    const unsure = [];
 
-    const rows = document.querySelectorAll(ROW_SELECTOR);
+    // All reads happen before any write so a scan costs one style pass.
     for (const row of rows) {
-      const nextState = detectRowState(row);
-      if (nextState && row.getAttribute("data-ymc-state") !== nextState) {
-        row.setAttribute("data-ymc-state", nextState);
+      // Hidden rows look "read" because nothing in them is visible; they are
+      // rescanned when the attribute change that reveals them is observed.
+      if (!row.isConnected || row.getClientRects().length === 0) continue;
+      const state = readExplicitState(row);
+      if (state) states.set(row, state);
+      else unsure.push(row);
+    }
+
+    // Last resort: Yahoo's own font weight. The probe attribute suspends our
+    // font-weight override (and nothing else) while it is measured.
+    if (unsure.length) {
+      for (const row of unsure) row.setAttribute(PROBE, "");
+      for (const row of unsure) {
+        const state = readWeightState(row);
+        if (state) states.set(row, state);
+      }
+      for (const row of unsure) row.removeAttribute(PROBE);
+    }
+
+    for (const [row, state] of states) setAttr(row, STATE, state);
+  }
+
+  /* ------------------------------------------------------------------------
+     Change tracking: only rows touched by a mutation are re-examined
+     ------------------------------------------------------------------------ */
+
+  const dirtyRows = new Set();
+  let scanScheduled = false;
+
+  function scheduleScan(rows) {
+    for (const row of rows) dirtyRows.add(row);
+    if (scanScheduled || dirtyRows.size === 0) return;
+    scanScheduled = true;
+    requestAnimationFrame(() => {
+      scanScheduled = false;
+      if (observer) classifyRows(dirtyRows);
+      dirtyRows.clear();
+    });
+  }
+
+  function onMutations(mutations) {
+    const containers = new Set();
+
+    for (const { type, target, addedNodes } of mutations) {
+      const el = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+      const row = el?.closest(ROW);
+      if (row) {
+        scheduleScan([row]);
+      } else if (type === "attributes") {
+        containers.add(el);
+      } else if (el === document.head) {
+        scheduleThemeSync();
+      } else {
+        for (const node of addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) containers.add(node);
+        }
       }
     }
-  }
 
-  function clearRowStates() {
-    const tagged = document.querySelectorAll("[data-ymc-state]");
-    for (const el of tagged) {
-      el.removeAttribute("data-ymc-state");
+    // Changes around rows (list mounted, revealed, or re-themed).
+    for (const el of containers) {
+      if (el.matches(ROW)) {
+        scheduleScan([el]);
+        continue;
+      }
+      const rows = el.querySelectorAll(ROW);
+      if (rows.length || el.contains(document.body)) scheduleThemeSync();
+      scheduleScan(rows);
     }
-  }
-
-  function scheduleScan() {
-    if (rafScheduled) return;
-    rafScheduled = true;
-    requestAnimationFrame(() => {
-      rafScheduled = false;
-      scanVisibleRows();
-    });
   }
 
   function startObserver() {
-    if (observer || !document.body) return;
-
-    observer = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (m.type === "attributes" && m.attributeName?.startsWith("data-ymc-")) {
-          continue;
-        }
-        scheduleScan();
-        return;
-      }
-    });
-
-    observer.observe(document.body, {
+    if (observer) return;
+    observer = new MutationObserver(onMutations);
+    observer.observe(root, {
       childList: true,
+      characterData: true,
       subtree: true,
       attributes: true,
       attributeFilter: [
         "class",
         "style",
-        "aria-labelledby",
+        "hidden",
         "aria-label",
+        "aria-labelledby",
         "data-test-read",
-        "aria-checked",
+        "data-theme",
       ],
     });
+    syncTheme();
+    scheduleScan(document.querySelectorAll(ROW));
+    // Yahoo may apply its theme through means we cannot observe while hydrating.
+    setTimeout(scheduleThemeSync, 800);
   }
 
   function stopObserver() {
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
-  }
-
-  function syncRuntimeBehavior() {
-    applyRootAttributes();
-
-    const runWhenBodyReady = (fn) => {
-      if (document.body) {
-        fn();
-      } else {
-        document.addEventListener("DOMContentLoaded", fn, { once: true });
-      }
-    };
-
-    const needRowScanner = Boolean(settings.enabled && settings.unreadContrast);
-    if (needRowScanner) {
-      runWhenBodyReady(() => {
-        syncTheme(true);
-        // Re-check once after initial SPA hydration in case Yahoo applies its dark theme asynchronously
-        setTimeout(() => syncTheme(true), 800);
-        startObserver();
-        scheduleScan();
-      });
-    } else {
-      stopObserver();
-      clearRowStates();
-    }
+    observer?.disconnect();
+    observer = null;
+    for (const row of document.querySelectorAll(`[${STATE}]`)) row.removeAttribute(STATE);
   }
 
   /* ------------------------------------------------------------------------
      Bootstrap & live storage sync
      ------------------------------------------------------------------------ */
 
-  applyRootAttributes();
-
-  chrome.storage.local.get(DEFAULTS, (stored) => {
-    settings = { ...DEFAULTS, ...stored };
-    syncRuntimeBehavior();
-  });
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local") return;
-    let changed = false;
-    for (const key of Object.keys(DEFAULTS)) {
-      if (key in changes) {
-        settings[key] = changes[key].newValue;
-        changed = true;
-      }
-    }
-    if (changed) {
-      syncRuntimeBehavior();
-    }
-  });
-
-  // Re-evaluate theme if OS color-scheme preference toggles
-  if (window.matchMedia) {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    if (mq.addEventListener) {
-      mq.addEventListener("change", () => syncTheme(true));
-    }
+  async function sync() {
+    settings = await YMC.load();
+    applyRootAttributes();
+    if (settings.enabled && settings.unreadContrast) startObserver();
+    else stopObserver();
   }
+
+  sync();
+  chrome.storage.onChanged.addListener((_changes, areaName) => {
+    if (areaName === "local") sync();
+  });
+  darkScheme.addEventListener("change", scheduleThemeSync);
 })();

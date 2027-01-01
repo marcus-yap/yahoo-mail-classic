@@ -1,78 +1,64 @@
 (function () {
   "use strict";
 
-  const DEFAULTS = self.YMC_DEFAULTS;
-  const BOOL_KEYS = [
-    "enabled",
-    "hideRightRail",
-    "unreadContrast",
-    "hideClutter",
-  ];
+  const byId = (id) => document.getElementById(id);
+  const toggles = Object.keys(YMC.DEFAULTS)
+    .filter((key) => typeof YMC.DEFAULTS[key] === "boolean")
+    .map(byId);
+  const marginInput = byId("rightMarginPx");
+  const marginOutput = byId("rightMarginVal");
+  const resetBtn = byId("resetBtn");
 
-  const controlsEl = document.getElementById("controls");
-  const marginGroupEl = document.getElementById("marginGroup");
-  const marginInput = document.getElementById("rightMarginPx");
-  const marginOutput = document.getElementById("rightMarginVal");
-  const resetBtn = document.getElementById("resetBtn");
-  const versionText = document.getElementById("versionText");
+  async function render() {
+    const settings = await YMC.load();
+    for (const input of toggles) input.checked = settings[input.id];
+    marginInput.value = String(settings.rightMarginPx);
+    marginOutput.textContent = `${settings.rightMarginPx}px`;
 
-  if (versionText && chrome.runtime && chrome.runtime.getManifest) {
-    const { version } = chrome.runtime.getManifest();
-    versionText.textContent = `Classic UI • v${version}`;
+    // `inert` also removes the controls from the tab order, unlike CSS alone.
+    byId("controls").inert = !settings.enabled;
+    byId("marginGroup").inert = !settings.hideRightRail;
+    byId("status").textContent = settings.enabled ? "Active" : "Paused";
   }
 
-  function render(state) {
-    for (const key of BOOL_KEYS) {
-      const input = document.getElementById(key);
-      if (input) input.checked = Boolean(state[key]);
+  async function init() {
+    marginInput.max = String(YMC.MAX_MARGIN_PX);
+    byId("versionText").textContent = `v${chrome.runtime.getManifest().version}`;
+
+    await render();
+    // Enable transitions only after the saved state is on screen.
+    requestAnimationFrame(() => document.body.classList.add("ready"));
+
+    const commands = await chrome.commands.getAll();
+    const shortcut = commands.find(({ name }) => name === "toggle-enabled")?.shortcut;
+    if (shortcut) {
+      byId("shortcutKeys").textContent = shortcut;
+      byId("shortcut").hidden = false;
     }
-
-    const marginPx = Number.isFinite(Number(state.rightMarginPx))
-      ? Math.max(0, Math.min(48, Math.round(Number(state.rightMarginPx))))
-      : DEFAULTS.rightMarginPx;
-    marginInput.value = String(marginPx);
-    marginOutput.textContent = `${marginPx}px`;
-
-    controlsEl.classList.toggle("disabled", !state.enabled);
-    marginGroupEl.classList.toggle("disabled", !state.hideRightRail);
   }
 
-  function savePartial(patch) {
-    chrome.storage.local.set(patch);
-  }
-
-  chrome.storage.local.get(DEFAULTS, (stored) => {
-    render({ ...DEFAULTS, ...stored });
-  });
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local") return;
-    chrome.storage.local.get(DEFAULTS, (stored) => {
-      render({ ...DEFAULTS, ...stored });
-    });
-  });
-
-  for (const key of BOOL_KEYS) {
-    const input = document.getElementById(key);
-    if (!input) continue;
-    input.addEventListener("change", () => {
-      savePartial({ [key]: input.checked });
-    });
+  for (const input of toggles) {
+    input.addEventListener("change", () => YMC.save({ [input.id]: input.checked }));
   }
 
   marginInput.addEventListener("input", () => {
-    const val = Number(marginInput.value);
-    marginOutput.textContent = `${val}px`;
-    savePartial({ rightMarginPx: val });
+    marginOutput.textContent = `${marginInput.value}px`;
+    YMC.save({ rightMarginPx: Number(marginInput.value) });
   });
 
-  let resetTimer = null;
-  resetBtn.addEventListener("click", () => {
-    chrome.storage.local.set({ ...DEFAULTS });
+  let resetTimer = 0;
+  resetBtn.addEventListener("click", async () => {
+    await YMC.save({ ...YMC.DEFAULTS });
     resetBtn.textContent = "Reset ✓";
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
       resetBtn.textContent = "Reset";
-    }, 900);
+    }, 1200);
   });
+
+  chrome.storage.onChanged.addListener((_changes, areaName) => {
+    if (areaName === "local") render();
+  });
+
+  init();
 })();

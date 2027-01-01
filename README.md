@@ -22,17 +22,25 @@ All options toggle live from the toolbar popup (no page reload required):
 
 | Feature | Default | What it does |
 | --- | --- | --- |
-| **Master toggle** | On | Instantly pause or resume all tweaks without disabling the extension. |
+| **Master toggle** | On | Instantly pause or resume all tweaks without disabling the extension. Also on `Alt+Shift+Y`. |
 | **Hide right rail** | On | Collapses `novation-right-rail` into a transparent edge spacer. Toggle off anytime for Yahoo's Settings, Calendar, or Contacts icons. |
 | **Right margin slider** | `16px` | Adjusts the right-edge breathing room live from `0px` to `48px`. |
 | **High-contrast unread** | On | Tints unread rows with a left accent bar and bold sender/subject/date, dims read rows, and adapts automatically to **Light** and **Dark** mode. |
-| **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers (never inside email bodies), Yahoo Scout / TLDR AI cards, and Mail Plus upsells. |
+| **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers, Yahoo Scout / TLDR AI cards, and Mail Plus upsells. Never touches the contents of an email. |
+
+Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/shortcuts`.
+
+## Privacy
+
+The extension requests only the `storage` permission and runs only on `mail.yahoo.com`. It makes no network requests, collects nothing, and keeps your settings on your device.
 
 ## Why It Survives Yahoo Mail Updates
 
 - **Zero obfuscated class selectors (CI-enforced):** `classic-ui.css` never targets Yahoo's rotating Atomic CSS class hashes. `scripts/validate.mjs` fails CI if a class selector is ever added.
 - **Multi-signal unread & theme detection:** `content.js` classifies rows via `data-test-read` → computed visibility of `[data-test-id="unread-indicator"]` → WAI-ARIA status text → native computed `fontWeight`, and detects light/dark mode from the rendered inbox surface luminance.
 - **Safe for React & virtualized scroll:** Elements are hidden via CSS rather than removed from the DOM, and JS-managed `message-list-item` `height` values are never overridden.
+- **Cheap while you work:** Only rows touched by a page change are re-examined, so typing and scrolling don't trigger full-list scans.
+- **Readable by design (CI-enforced):** Row text meets WCAG AA contrast on every row background in both themes.
 - **Anti-flicker injection:** CSS runs at `document_start` with negative-default attribute gates so styles apply before first paint.
 
 ## Installation
@@ -63,12 +71,13 @@ git clone https://github.com/marcus-yap/yahoo-mail-classic.git
 
 ```text
 yahoo-mail-classic/
-├── .github/workflows/ci.yml   # Runs scripts/validate.mjs on push/PR
-├── icons/                     # 16px, 48px, and 128px anti-aliased icons
-├── scripts/validate.mjs       # Zero-dependency manifest, JS, CSS & popup checks
-├── background.js              # Service worker managing defaults & ON/OFF badge
+├── .github/workflows/ci.yml   # Runs validation and tests on push/PR
+├── icons/                     # 16px, 32px, 48px, and 128px anti-aliased icons
+├── scripts/validate.mjs       # Zero-dependency manifest, JS, CSS, contrast & popup checks
+├── tests/                     # Zero-dependency end-to-end tests & synthetic inbox
+├── background.js              # Service worker managing the ON/OFF badge & shortcut
 ├── classic-ui.css             # Zero-class-hash Classic UI stylesheet
-├── config.js                  # Shared default settings
+├── config.js                  # Shared settings: defaults, validation & storage
 ├── content.js                 # Theme & multi-signal unread/read classifier
 ├── manifest.json              # Manifest V3 configuration
 ├── popup.html / .css / .js    # Toolbar popup UI & live storage sync
@@ -76,11 +85,14 @@ yahoo-mail-classic/
 └── LICENSE
 ```
 
-Run all local checks with Node.js:
+Run all local checks with Node.js 22 or newer:
 
 ```bash
 node scripts/validate.mjs
+node --test
 ```
+
+The tests drive an installed Chrome or Edge in headless mode with a temporary profile. They answer `mail.yahoo.com` from `tests/fixture.html`, so they never touch the network or a real mailbox. Set `BROWSER_PATH` to use a specific browser.
 
 ## License
 

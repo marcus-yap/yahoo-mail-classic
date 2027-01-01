@@ -24,7 +24,15 @@ function stripCssComments(css) {
 const manifest = JSON.parse(readText("manifest.json"));
 assert(manifest.manifest_version === 3, "manifest_version must be 3");
 assert(typeof manifest.name === "string" && manifest.name.length > 0, "manifest.name is required");
-assert(typeof manifest.version === "string" && manifest.version.length > 0, "manifest.version is required");
+assert(/^\d+(\.\d+){0,3}$/.test(manifest.version), "manifest.version must be 1-4 dot-separated integers");
+assert(
+  manifest.description?.length > 0 && manifest.description.length <= 132,
+  `manifest.description must be 1-132 characters for the extension stores (is ${manifest.description?.length})`
+);
+assert(
+  readText("CHANGELOG.md").includes(`## [${manifest.version}]`),
+  `CHANGELOG.md has no entry for v${manifest.version}`
+);
 
 const referenced = new Set([
   manifest.action?.default_popup,
@@ -52,6 +60,8 @@ const jsFiles = [
   "background.js",
   "popup.js",
   "scripts/validate.mjs",
+  "tests/browser.mjs",
+  "tests/extension.test.mjs",
 ];
 
 for (const rel of jsFiles) {
@@ -88,20 +98,71 @@ for (const rel of ["classic-ui.css", "popup.css"]) {
 }
 console.log("OK CSS validation (balanced braces, 0 class selectors in classic-ui.css, virtualized heights untouched)");
 
-// 4. Verify config.js defaults match popup.html controls
-const sandbox = { self: {} };
-vm.createContext(sandbox);
+// 4. Verify row text meets WCAG AA on every row background it can appear on
+const AA_TEXT = 4.5;
+// Dark read rows are translucent, so test them over a typical dark inbox surface.
+const DARK_SURFACE = [29, 29, 33];
+
+function readPalette(selector) {
+  const css = stripCssComments(readText("classic-ui.css"));
+  const block = css.slice(css.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)[1];
+  return Object.fromEntries(
+    [...block.matchAll(/--ymc-([a-z-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value])
+  );
+}
+
+function toRgb(color, backdrop) {
+  if (/^#[0-9a-f]{6}$/i.test(color)) {
+    return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  }
+  const channels = color.match(/^rgba\(([^)]+)\)$/)?.[1].split(",").map(Number);
+  assert(channels?.length === 4, `Unsupported palette color: ${color}`);
+  const alpha = channels[3];
+  return backdrop.map((base, i) => channels[i] * alpha + base * (1 - alpha));
+}
+
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+let lowest = Infinity;
+for (const [theme, selector, surface] of [
+  ["light", ":root", [255, 255, 255]],
+  ["dark", 'html[data-ymc-theme="dark"]', DARK_SURFACE],
+]) {
+  const palette = readPalette(selector);
+  for (const state of ["unread", "read"]) {
+    for (const fg of [`${state}-fg`, `${state}-snippet`]) {
+      for (const bg of [`${state}-bg`, `${state}-bg-hover`, "selected-bg"]) {
+        const ratio = contrast(toRgb(palette[fg], surface), toRgb(palette[bg], surface));
+        assert(ratio >= AA_TEXT, `${theme} ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below ${AA_TEXT}:1`);
+        lowest = Math.min(lowest, ratio);
+      }
+    }
+  }
+}
+console.log(`OK row contrast (lowest ${lowest.toFixed(2)}:1, WCAG AA needs ${AA_TEXT}:1)`);
+
+// 5. Verify config.js defaults match popup.html controls
+const sandbox = vm.createContext({});
 vm.runInContext(readText("config.js"), sandbox, { filename: "config.js" });
-const defaults = sandbox.self.YMC_DEFAULTS;
-assert(defaults && typeof defaults === "object", "YMC_DEFAULTS missing from config.js");
+const defaults = sandbox.YMC?.DEFAULTS;
+assert(defaults && typeof defaults === "object", "YMC.DEFAULTS missing from config.js");
 
 const popupHtml = readText("popup.html");
 const configKeys = Object.keys(defaults);
-const requiredIds = [...configKeys, "rightMarginVal", "resetBtn", "versionText"];
+const popupIds = [...readText("popup.js").matchAll(/byId\("([^"]+)"\)/g)].map(([, id]) => id);
+const requiredIds = new Set([...configKeys, ...popupIds]);
 for (const id of requiredIds) {
-  assert(
-    popupHtml.includes(`id="${id}"`),
-    `Missing id="${id}" in popup.html`
-  );
+  assert(popupHtml.includes(`id="${id}"`), `Missing id="${id}" in popup.html`);
 }
-console.log(`OK popup.html bindings (${configKeys.length} config keys + 3 UI elements verified)`);
+console.log(`OK popup.html bindings (${requiredIds.size} ids verified)`);

@@ -1,45 +1,36 @@
 importScripts("config.js");
 
-const DEFAULTS = self.YMC_DEFAULTS;
+// Settings removed in v2.1.0; cleaned out of storage on update.
+const LEGACY_KEYS = ["classicFlatStyle", "hideAvatars", "compactChrome"];
 
-async function getEnabledState() {
-  const result = await chrome.storage.local.get({ enabled: DEFAULTS.enabled });
-  return Boolean(result.enabled);
+async function syncBadge() {
+  const { enabled } = await YMC.load();
+  await Promise.all([
+    chrome.action.setBadgeText({ text: enabled ? "ON" : "OFF" }),
+    chrome.action.setBadgeBackgroundColor({ color: enabled ? "#15803d" : "#64748b" }),
+    chrome.action.setBadgeTextColor({ color: "#ffffff" }),
+    chrome.action.setTitle({
+      title: `Yahoo Mail Classic Enhancer: ${enabled ? "Active" : "Paused"}`,
+    }),
+  ]);
 }
 
-async function updateBadge(isEnabled) {
-  await chrome.action.setBadgeText({ text: isEnabled ? "ON" : "OFF" });
-  await chrome.action.setBadgeBackgroundColor({
-    color: isEnabled ? "#16a34a" : "#64748b",
-  });
-  if (chrome.action.setBadgeTextColor) {
-    await chrome.action.setBadgeTextColor({ color: "#ffffff" });
-  }
-  await chrome.action.setTitle({
-    title: isEnabled
-      ? "Yahoo Mail Classic Enhancer: Active"
-      : "Yahoo Mail Classic Enhancer: Paused",
-  });
+async function toggleEnabled() {
+  const { enabled } = await YMC.load();
+  await YMC.save({ enabled: !enabled });
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const existing = await chrome.storage.local.get(null);
-  const merged = { ...DEFAULTS };
-  for (const key of Object.keys(DEFAULTS)) {
-    if (key in existing) merged[key] = existing[key];
-  }
-  await chrome.storage.local.set(merged);
-  await chrome.storage.local.remove(["classicFlatStyle", "hideAvatars", "compactChrome"]);
-  await updateBadge(Boolean(merged.enabled));
+  await chrome.storage.local.remove(LEGACY_KEYS);
+  await syncBadge();
 });
 
-chrome.runtime.onStartup.addListener(async () => {
-  const isEnabled = await getEnabledState();
-  await updateBadge(isEnabled);
+chrome.runtime.onStartup.addListener(syncBadge);
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && "enabled" in changes) syncBadge();
 });
 
-chrome.storage.onChanged.addListener(async (changes, areaName) => {
-  if (areaName === "local" && "enabled" in changes) {
-    await updateBadge(Boolean(changes.enabled.newValue));
-  }
+chrome.commands.onCommand.addListener((command) => {
+  if (command === "toggle-enabled") toggleEnabled();
 });

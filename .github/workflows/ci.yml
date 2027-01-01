@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,3 +24,6 @@ jobs:
 
       - name: Run extension validation checks
         run: node scripts/validate.mjs
+
+      - name: Run end-to-end tests in Chrome
+        run: node --test

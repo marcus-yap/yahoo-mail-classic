@@ -9,15 +9,18 @@
   <body>
     <header class="header">
       <div class="title-group">
-        <img src="icons/icon48.png" alt="" class="logo" />
+        <img src="icons/icon48.png" alt="" width="24" height="24" class="logo" />
         <div>
           <h1>Yahoo Mail Classic</h1>
-          <p id="versionText" class="subtitle">Classic UI</p>
+          <p class="subtitle">
+            <span id="status" role="status"></span> &middot; <span id="versionText"></span>
+          </p>
         </div>
       </div>
       <label class="switch" title="Master toggle">
         <input
           type="checkbox"
+          role="switch"
           id="enabled"
           aria-label="Enable Yahoo Mail Classic Enhancer"
         />
@@ -29,10 +32,10 @@
       <div class="row">
         <div class="row-text">
           <label for="hideRightRail" class="row-title">Hide right rail</label>
-          <span class="row-desc">Toggle off anytime for Yahoo Settings</span>
+          <span id="hideRightRailDesc" class="row-desc">Toggle off anytime for Yahoo Settings</span>
         </div>
         <label class="switch">
-          <input type="checkbox" id="hideRightRail" />
+          <input type="checkbox" role="switch" id="hideRightRail" aria-describedby="hideRightRailDesc" />
           <span class="slider"></span>
         </label>
       </div>
@@ -40,7 +43,7 @@
       <div id="marginGroup" class="sub-row">
         <div class="sub-row-header">
           <label for="rightMarginPx">Right margin</label>
-          <output id="rightMarginVal" for="rightMarginPx" aria-live="polite">16px</output>
+          <output id="rightMarginVal" for="rightMarginPx" aria-live="off">16px</output>
         </div>
         <input
           type="range"
@@ -55,10 +58,10 @@
       <div class="row">
         <div class="row-text">
           <label for="unreadContrast" class="row-title">High-contrast unread</label>
-          <span class="row-desc">Tint, bold text &amp; accent bar (auto light/dark)</span>
+          <span id="unreadContrastDesc" class="row-desc">Tint, bold text &amp; accent bar (auto light/dark)</span>
         </div>
         <label class="switch">
-          <input type="checkbox" id="unreadContrast" />
+          <input type="checkbox" role="switch" id="unreadContrast" aria-describedby="unreadContrastDesc" />
           <span class="slider"></span>
         </label>
       </div>
@@ -66,18 +69,21 @@
       <div class="row">
         <div class="row-text">
           <label for="hideClutter" class="row-title">Hide ads, AI &amp; upsells</label>
-          <span class="row-desc">Ad slots, Yahoo Scout/TLDR &amp; Mail Plus promos</span>
+          <span id="hideClutterDesc" class="row-desc">Ad slots, Yahoo Scout/TLDR &amp; Mail Plus promos</span>
         </div>
         <label class="switch">
-          <input type="checkbox" id="hideClutter" />
+          <input type="checkbox" role="switch" id="hideClutter" aria-describedby="hideClutterDesc" />
           <span class="slider"></span>
         </label>
       </div>
     </main>
 
     <footer class="footer">
-      <span class="tip">Tip: Also set Yahoo Settings &rarr; Density &rarr; Compact</span>
-      <button type="button" id="resetBtn" class="reset-btn">Reset</button>
+      <div class="tip">
+        <p id="shortcut" hidden><kbd id="shortcutKeys"></kbd> pauses or resumes</p>
+        <p>Tip: set Yahoo Settings &rarr; Density &rarr; Compact</p>
+      </div>
+      <button type="button" id="resetBtn" class="reset-btn" aria-live="polite">Reset</button>
     </footer>
 
     <script src="config.js"></script>
