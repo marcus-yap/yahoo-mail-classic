@@ -19,7 +19,6 @@
 | I only see a few emails at a time | Compact rows fit about a third more than Yahoo's own one-line list. |
 | I can't tell read from unread | Unread rows are bold and bright, with a clear dot. Read rows recede. |
 | I can't find my folders | Folder names are always visible and darker, and unread counts stand out. |
-| Ads and upsells everywhere | Hides ad slots, AI cards, "Go ad-free", and the affiliate button Yahoo adds to emails. |
 | Sender pictures cover the checkboxes | Checkboxes are always visible. Pictures are hidden. |
 | It hurts my eyes, and there are no themes | Seven themes in light and dark, all checked for contrast, and an email text size setting. |
 | I can't see who really sent it | Optional sender addresses right in the list. |
@@ -28,7 +27,7 @@
 
 Everything can be switched off on its own. `Alt+Shift+Y` turns the whole extension off and on.
 
-It can't bring back features that Yahoo removed, such as Notepad, or fix problems with sending, spam filtering, or accounts.
+It changes only layout and appearance, and doesn't block or hide ads. It can't bring back features that Yahoo removed, such as Notepad, or fix problems with sending, spam filtering, or accounts.
 
 ## Install
 
@@ -46,6 +45,10 @@ Store listings are on the way. Until then:
 ## Privacy
 
 It collects nothing, sends nothing, and runs only on `mail.yahoo.com`. Your choices stay in your browser. See the [privacy policy](PRIVACY.md).
+
+## Light on your browser
+
+It runs only on Yahoo Mail, so other sites are untouched. Rows are labeled once as they appear, and a test fails if scrolling gets noticeably slower. While switched off, it does no work.
 
 ## Built to survive Yahoo's updates
 

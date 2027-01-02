@@ -95,9 +95,16 @@
      The job
      ------------------------------------------------------------------------ */
 
+  /** The page itself can write to sessionStorage, so accept only what we'd store. */
   const readJob = () => {
     try {
-      return JSON.parse(sessionStorage.getItem(JOB_KEY));
+      const job = JSON.parse(sessionStorage.getItem(JOB_KEY));
+      const valid =
+        ["apply", "undo"].includes(job?.action) &&
+        ["layout", "sidebar"].includes(job.step) &&
+        [0, 1, 2].includes(job.target?.layout) &&
+        typeof job.target.sidebar === "boolean";
+      return valid ? job : null;
     } catch {
       return null;
     }
@@ -219,6 +226,8 @@
   const job = readJob();
   if (job?.step === "layout" && location.pathname.startsWith("/n/settings")) changeLayout(job);
   else if (job?.step === "sidebar") changeSidebar(job);
-  else if (job) writeJob(null); // Left over from a visit that went elsewhere.
-  else offerSetup();
+  else {
+    writeJob(null); // Anything left over from a visit that went elsewhere.
+    offerSetup();
+  }
 })();

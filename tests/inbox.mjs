@@ -36,6 +36,7 @@ async function connect(browser) {
     browser,
     popup,
     worker,
+    fixture: FIXTURE,
     openPopup,
     mail: null,
     setSettings: (patch) => popup.eval(`chrome.storage.local.set(${JSON.stringify(patch)})`),
@@ -55,11 +56,15 @@ async function connect(browser) {
     rowState: (id) => t.mail.eval(`document.getElementById("${id}").getAttribute("data-ymc-state")`),
     expectState: (id, state) =>
       poll(async () => (await t.rowState(id)) === state, `#${id} to be classified "${state}"`),
-    /** Two frames plus a margin: long enough for any scheduled scan to have run. */
+    /**
+     * Two frames plus a margin: long enough for any scheduled scan to have run.
+     * A page in the background gets no frames; say so instead of hanging.
+     */
     settle: () =>
-      t.mail.eval(
-        "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))))"
-      ),
+      t.mail.eval(`new Promise((resolve, reject) => {
+        setTimeout(() => reject(new Error("no animation frames; page is " + document.visibilityState)), 10000);
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 60)));
+      })`),
     health: () =>
       popup.eval(`chrome.tabs.query({}).then(async (tabs) => {
         for (const tab of tabs) {

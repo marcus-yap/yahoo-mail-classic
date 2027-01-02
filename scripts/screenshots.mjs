@@ -26,12 +26,18 @@ async function inbox(settings, query, width = 1180, height = 664) {
 }
 async function popup(section) {
   const page = await t.openPopup();
+  await wait(600);
+  // Opened as a tab, the popup has no mail page in front to report on.
   await page.eval(`(() => {
-    document.getElementById("health").hidden = true;
-    document.querySelectorAll("details")[${section}].open = true;
+    const health = document.getElementById("health");
+    health.className = "health ok";
+    health.textContent = "Working on this page.";
+  })()`);
+  await page.eval(`(() => {
+    document.querySelectorAll('[role="tab"]')[${section}].click();
   })()`);
   const height = await page.eval("Math.ceil(document.body.getBoundingClientRect().height)");
-  const image = await capture(page, 340, height, 2);
+  const image = await capture(page, 360, height, 2);
   await page.close();
   return image;
 }
@@ -68,12 +74,12 @@ await slide("2-before-after.png", 1280, 800, SHOT,
 await slide("3-themes.png", 1280, 800, `${SHOT} .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px } .grid img { width: 100% }`,
   `<h1>Seven themes, all easy to read</h1><p>Every color pair is checked for contrast, in light and dark.</p><div class="grid">${themes.map((src) => `<img src="${src}">`).join("")}</div>`);
 await slide("4-dark.png", 1280, 800, SHOT,
-  `<h1>Prefer dark? It does that too</h1><p>Keep the classic layout with Yahoo's dark mode.</p><img class="main" src="${dark}"><img class="over" src="${await popup(2)}">`);
+  `<h1>Prefer dark? It does that too</h1><p>Keep the classic layout with Yahoo's dark mode.</p><img class="main" src="${dark}"><img class="over" src="${await popup(1)}">`);
 
 const icon = `data:image/png;base64,${fs.readFileSync(path.join(OUT, "../icons/icon128.png")).toString("base64")}`;
 await slide("promo-440x280.png", 440, 280, `body { width: 440px; height: 280px; padding: 40px 34px; background: linear-gradient(135deg, #3b3fc4, #5a1fc0) }
   img { width: 64px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3) } h1 { margin-top: 20px; font-size: 27px } p { margin-top: 6px; font-size: 16px; opacity: 0.92 }`,
-  `<img src="${icon}"><h1>Yahoo Mail Classic Look</h1><p>One-line inbox, clear unread, fewer ads.</p>`);
+  `<img src="${icon}"><h1>Yahoo Mail Classic Look</h1><p>One-line inbox. Clear unread. All your folders.</p>`);
 await slide("logo-300x300.png", 300, 300, `body { width: 300px; height: 300px; background: linear-gradient(160deg, #6c1ee6, #4b0cb0) }
   div { position: absolute; left: 50px; right: 50px; height: 16px; border-radius: 4px; background: #94a3b8 } section { position: absolute; inset: 50px 40px; border-radius: 18px; background: #fff }
   .bar { top: 78px; left: 72px; right: 62px; height: 26px; background: #1b1030 } .dot { top: 78px; left: 50px; width: 12px; right: auto; height: 42px; border-radius: 0; margin-top: -8px; background: #6001d2 }

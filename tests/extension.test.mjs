@@ -33,7 +33,7 @@ describe("right rail", () => {
 
 describe("unread classification", () => {
   it("reads every signal", async () => {
-    for (const id of ["attr-unread", "dot-unread", "aria-unread", "weight-unread", "status-unread"]) {
+    for (const id of ["attr-unread", "dot-unread", "aria-unread", "weight-unread"]) {
       await t.expectState(id, "unread");
     }
     for (const id of ["attr-read", "dot-read"]) await t.expectState(id, "read");
@@ -41,7 +41,7 @@ describe("unread classification", () => {
 
   it("styles unread rows bold and read rows regular", async () => {
     await t.expectState("weight-unread", "unread");
-    for (const n of [1, 3, 5, 6, 8]) assert.equal(await t.css(`email-subject-${n}`, "font-weight"), "700");
+    for (const n of [1, 3, 5, 6]) assert.equal(await t.css(`email-subject-${n}`, "font-weight"), "700");
     for (const n of [2, 4]) assert.equal(await t.css(`email-subject-${n}`, "font-weight"), "400");
     assert.equal(await t.css("attr-unread", "background-color"), "rgb(255, 255, 255)");
   });
@@ -57,6 +57,26 @@ describe("unread classification", () => {
     );
     await t.settle();
     assert.equal(await t.rowState("dot-read"), "read");
+  });
+
+  it("trusts Yahoo's unread status over everything else once it appears", async () => {
+    await t.mail.eval(() => {
+      const status = document.createElement("span");
+      status.id = "unread-message-status-00_1";
+      document.getElementById("dot-read").append(status);
+    });
+    await t.expectState("dot-read", "unread");
+    await t.mail.eval(`document.getElementById("unread-message-status-00_1").remove()`);
+    await t.expectState("dot-read", "read");
+  });
+
+  it("highlights checked rows, and stops when they are unchecked", async () => {
+    const check = (value) =>
+      t.mail.eval(`document.querySelector('#attr-read [role="checkbox"]').setAttribute("aria-checked", "${value}")`);
+    await check(true);
+    await poll(async () => (await t.css("attr-read", "background-color")) === "rgb(207, 227, 255)", "highlight");
+    await check(false);
+    await poll(async () => (await t.css("attr-read", "background-color")) === "rgb(243, 244, 246)", "no highlight");
   });
 
   it("follows attribute and dot changes", async () => {
@@ -120,15 +140,6 @@ describe("theme", () => {
   });
 });
 
-describe("clutter", () => {
-  it("hides ads but never content inside an email body", async () => {
-    assert.equal(await t.css("ad", "display"), "none");
-    assert.equal(await t.css("taboola", "display"), "none");
-    assert.equal(await t.css("body-taboola", "display"), "block");
-    assert.equal(await t.css("body-ad", "display"), "block");
-  });
-});
-
 describe("master switch", () => {
   it("pauses and resumes everything", async () => {
     await t.setSettings({ enabled: false });
@@ -164,8 +175,8 @@ describe("master switch", () => {
 
 describe("popup", () => {
   it("saves toggles and the margin slider", async () => {
-    await t.popup.eval(`document.getElementById("hideClutter").click()`);
-    await poll(async () => (await t.getSettings()).hideClutter === false, "hideClutter saved");
+    await t.popup.eval(`document.getElementById("hideExtras").click()`);
+    await poll(async () => (await t.getSettings()).hideExtras === false, "hideExtras saved");
     await t.popup.eval(() => {
       const slider = document.getElementById("rightMarginPx");
       slider.value = "30";
@@ -195,7 +206,7 @@ describe("popup", () => {
       const texts = [];
       const watcher = new MutationObserver(() => texts.push(output.textContent));
       try {
-        await area.set({ hideClutter: false });
+        await area.set({ hideExtras: false });
         await reading;
         watcher.observe(output, { childList: true, characterData: true, subtree: true });
         slider.value = "30";
@@ -228,16 +239,48 @@ describe("popup", () => {
 
   it("shows the saved state and version", async () => {
     await t.setSettings({ enabled: false, rightMarginPx: 8 });
-    await poll(async () => (await t.popup.eval(`document.getElementById("status").textContent`)) === "Off", "Off");
+    await poll(async () => (await t.popup.eval(`document.getElementById("status").textContent.split(" ")[0]`)) === "Off", "Off");
     assert.equal(await t.popup.eval(`document.getElementById("rightMarginPx").value`), "8");
     const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
-    assert.equal(await t.popup.eval(`document.getElementById("versionText").textContent`), `v${version}`);
+    assert.equal(await t.popup.eval(`document.getElementById("status").textContent`), `Off · version ${version}`);
   });
 
   it("resets to defaults", async () => {
-    await t.setSettings({ enabled: false, rightMarginPx: 2, hideClutter: false });
+    await t.setSettings({ enabled: false, rightMarginPx: 2, hideExtras: false });
     await t.popup.eval(`document.getElementById("resetBtn").click()`);
     await poll(async () => (await t.getSettings()).enabled, "reset saved");
     assert.deepEqual(await t.getSettings(), DEFAULTS);
+  });
+});
+
+describe("staying out of the way", () => {
+  it("doesn't touch any other website", async () => {
+    for (const url of ["https://example.com/", "https://www.yahoo.com/", "https://notmail.yahoo.com/", "https://mail.yahoo.com.example/"]) {
+      const page = await t.browser.open(url, t.fixture);
+      await new Promise((r) => setTimeout(r, 300));
+      const marks = await page.eval(
+        `[...document.querySelectorAll("*")].flatMap((el) => el.getAttributeNames()).filter((n) => n.startsWith("data-ymc")).length`
+      );
+      assert.equal(marks, 0, url);
+      assert.equal(await page.eval(`getComputedStyle(document.getElementById("rail")).width`), "336px", url);
+      await page.close();
+    }
+  });
+
+  it("leaves no trace on the mail page while off", async () => {
+    await t.setSettings({ enabled: false });
+    await t.openMail();
+    const names = await t.mail.eval(`document.documentElement.getAttributeNames().filter((n) => n.startsWith("data-ymc"))`);
+    assert.deepEqual(names, ["data-ymc-enabled"]);
+    assert.equal(await t.mail.eval(`document.querySelectorAll("[data-ymc-part]").length`), 0);
+  });
+
+  it("asks for nothing beyond storage and Yahoo Mail", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+    assert.deepEqual(manifest.permissions, ["storage"]);
+    assert.deepEqual(manifest.content_scripts.flatMap((script) => script.matches), ["https://*.mail.yahoo.com/*"]);
+    for (const key of ["host_permissions", "optional_permissions", "web_accessible_resources", "externally_connectable"]) {
+      assert.equal(manifest[key], undefined, key);
+    }
   });
 });

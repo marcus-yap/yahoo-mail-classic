@@ -4,10 +4,10 @@
   const byId = (id) => document.getElementById(id);
   const isLookKey = (key) => YMC.LOOK_KEYS.includes(key);
 
-  /** Every setting's controls, by kind. Choices are radio groups, except colors. */
-  const checkboxes = Object.keys(YMC.DEFAULTS).filter((key) => typeof YMC.DEFAULTS[key] === "boolean");
+  /** Every setting's controls, by kind. */
+  const switches = Object.keys(YMC.DEFAULTS).filter((key) => typeof YMC.DEFAULTS[key] === "boolean");
+  const choices = Object.keys(YMC.CHOICES);
   const sliders = Object.keys(YMC.RANGES);
-  const radioGroups = Object.keys(YMC.CHOICES).filter((key) => key !== "colors");
   const radiosOf = (key) => Array.from(document.querySelectorAll(`input[name="${key}"]`));
   const units = { rightMarginPx: "px", emailTextPct: "%" };
 
@@ -22,9 +22,13 @@
   }
 
   /** Changing one part of a look starts a custom look from what is showing. */
-  function saveLookOption(key, value) {
+  function saveOption(key, value) {
+    if (!isLookKey(key)) return save({ [key]: value });
     const shown = Object.fromEntries(
-      YMC.LOOK_KEYS.map((k) => [k, k === "colors" ? byId(k).value : byId(k).checked])
+      YMC.LOOK_KEYS.map((k) => [
+        k,
+        k in YMC.CHOICES ? radiosOf(k).find((radio) => radio.checked)?.value : byId(k).checked,
+      ])
     );
     return save({ ...shown, [key]: value, look: "custom" });
   }
@@ -35,21 +39,24 @@
     if (current !== latestRender) return;
 
     const shown = { ...settings, ...YMC.resolveLook(settings) };
-    for (const key of checkboxes) byId(key).checked = shown[key];
-    for (const key of radioGroups) {
+    for (const key of switches) byId(key).checked = shown[key];
+    for (const key of choices) {
       for (const radio of radiosOf(key)) radio.checked = radio.value === shown[key];
     }
     for (const key of sliders) {
       byId(key).value = String(shown[key]);
       byId(`${key}Value`).textContent = `${shown[key]}${units[key]}`;
     }
-    byId("colors").value = shown.colors;
-    byId("lightRow").hidden = shown.colors === "yahoo";
+    byId("colorsName").textContent = radiosOf("colors")
+      .find((radio) => radio.checked)
+      .getAttribute("aria-label");
+    byId("lightRow").inert = shown.colors === "yahoo";
 
     // `inert` also removes the controls from the tab order, unlike CSS alone.
     byId("controls").inert = !settings.enabled;
     byId("marginGroup").inert = !settings.hideRightRail;
-    byId("status").textContent = settings.enabled ? "On" : "Off";
+    byId("status").textContent =
+      `${settings.enabled ? "On" : "Off"} · version ${chrome.runtime.getManifest().version}`;
   }
 
   /**
@@ -85,9 +92,10 @@
     byId("setupCard").hidden = !usable || (layout.classic && !previousLayout);
     byId("setupBtn").hidden = !usable || layout.classic;
     byId("undoBtn").hidden = !previousLayout;
+    byId("rowSizeNote").hidden = !usable || layout.classic;
     byId("setupText").textContent = layout?.classic
-      ? "Classic layout is on."
-      : "Get one line per email and the full folder list. Yahoo Mail will reload twice.";
+      ? "The classic layout is on. You can go back to your previous one."
+      : "Get one line per email and the full folder list. Yahoo Mail reloads twice.";
   }
 
   /** What the page in front says about itself: layout, and parts not found. */
@@ -99,33 +107,104 @@
     if (current !== latestStatus) return;
     await renderSetup(Boolean(health?.onMailPage));
 
-    if (!health) {
-      // Not Yahoo Mail, or a page opened before the extension was (re)loaded.
-      box.classList.remove("problem");
-      box.textContent = "Open or refresh Yahoo Mail to see your changes.";
-      box.hidden = !enabled;
-      return;
-    }
     const labels = (status) =>
-      health.checks.filter((c) => c.status === status).map((c) => c.label.toLowerCase()).join(", ");
+      (health?.checks ?? []).filter((c) => c.status === status).map((c) => c.label.toLowerCase()).join(", ");
     const missing = labels("missing");
     const backup = labels("backup");
-    box.hidden = !enabled || !health.onMailPage || health.checks.length === 0;
+    box.hidden = !enabled || (health && (!health.onMailPage || health.checks.length === 0));
+    box.classList.toggle("ok", Boolean(health) && !missing);
     box.classList.toggle("problem", Boolean(missing));
-    box.textContent = missing
-      ? `Page check: can't find ${missing}. Yahoo may have changed its layout.`
-      : backup
-        ? `Page check: working, using a backup for ${backup}.`
-        : "Page check: everything found.";
+    // No answer means another site, or a page opened before the extension was (re)loaded.
+    if (!health) box.textContent = "Open or refresh Yahoo Mail to see your changes.";
+    else if (missing) box.textContent = `Can't find ${missing}. Yahoo may have changed its layout.`;
+    else if (backup) box.textContent = `Working, using a backup for ${backup}.`;
+    else box.textContent = "Working on this page.";
   }
+
+  /* ------------------------------------------------------------------------
+     Tabs
+     ------------------------------------------------------------------------ */
+
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+  function openTab(tab) {
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute("aria-selected", String(selected));
+      other.tabIndex = selected ? 0 : -1;
+      byId(other.getAttribute("aria-controls")).classList.toggle("off", !selected);
+    }
+  }
+
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => openTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      openTab(next);
+      next.focus();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Controls
+     ------------------------------------------------------------------------ */
+
+  for (const key of switches) {
+    byId(key).addEventListener("change", ({ target }) => saveOption(key, target.checked));
+  }
+  for (const key of choices) {
+    for (const radio of radiosOf(key)) {
+      radio.addEventListener("change", () => saveOption(key, radio.value));
+    }
+  }
+  for (const key of sliders) {
+    byId(key).addEventListener("input", ({ target }) => {
+      byId(`${key}Value`).textContent = `${target.value}${units[key]}`;
+      save({ [key]: Number(target.value) });
+    });
+  }
+
+  for (const [id, action] of [["setupBtn", "apply"], ["undoBtn", "undo"]]) {
+    byId(id).addEventListener("click", async () => {
+      await askPage({ type: "ymc-setup", action });
+      window.close(); // Progress is shown on the mail page itself.
+    });
+  }
+  byId("reloadBtn").addEventListener("click", () => chrome.runtime.reload());
+
+  // Reset can be taken back until the popup closes or something else changes.
+  let beforeReset = null;
+  const resetBtn = byId("resetBtn");
+  resetBtn.addEventListener("click", async () => {
+    if (beforeReset) {
+      const settings = beforeReset;
+      beforeReset = null;
+      resetBtn.textContent = "Reset";
+      await save(settings);
+      return;
+    }
+    beforeReset = await YMC.load();
+    await save({ ...YMC.DEFAULTS });
+    resetBtn.textContent = "Undo reset";
+  });
+  byId("controls").addEventListener("input", () => {
+    beforeReset = null;
+    resetBtn.textContent = "Reset";
+  });
+
+  chrome.storage.onChanged.addListener((_changes, areaName) => {
+    if (areaName !== "local") return;
+    render();
+    if (byId("outdated").hidden) renderStatus();
+  });
 
   async function init() {
     for (const [key, [min, max]] of Object.entries(YMC.RANGES)) {
       byId(key).min = String(min);
       byId(key).max = String(max);
     }
-    byId("versionText").textContent = `v${chrome.runtime.getManifest().version}`;
-
     await render();
     if (!(await renderOutdated())) renderStatus();
     // Enable transitions only after the saved state is on screen.
@@ -138,48 +217,5 @@
       byId("shortcut").hidden = false;
     }
   }
-
-  for (const key of checkboxes) {
-    byId(key).addEventListener("change", ({ target }) =>
-      isLookKey(key) ? saveLookOption(key, target.checked) : save({ [key]: target.checked })
-    );
-  }
-  for (const key of radioGroups) {
-    for (const radio of radiosOf(key)) {
-      radio.addEventListener("change", () => save({ [key]: radio.value }));
-    }
-  }
-  for (const key of sliders) {
-    byId(key).addEventListener("input", ({ target }) => {
-      byId(`${key}Value`).textContent = `${target.value}${units[key]}`;
-      save({ [key]: Number(target.value) });
-    });
-  }
-  byId("colors").addEventListener("change", ({ target }) => saveLookOption("colors", target.value));
-
-  for (const [id, action] of [["setupBtn", "apply"], ["undoBtn", "undo"]]) {
-    byId(id).addEventListener("click", async () => {
-      await askPage({ type: "ymc-setup", action });
-      window.close(); // Progress is shown on the mail page itself.
-    });
-  }
-  byId("reloadBtn").addEventListener("click", () => chrome.runtime.reload());
-
-  let resetTimer = 0;
-  byId("resetBtn").addEventListener("click", async ({ target }) => {
-    await save({ ...YMC.DEFAULTS });
-    target.textContent = "Reset ✓";
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => {
-      target.textContent = "Reset";
-    }, 1200);
-  });
-
-  chrome.storage.onChanged.addListener((_changes, areaName) => {
-    if (areaName !== "local") return;
-    render();
-    if (byId("outdated").hidden) renderStatus();
-  });
-
   init();
 })();

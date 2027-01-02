@@ -16,7 +16,7 @@ If a store or Yahoo objects to the name, use **Classic Look for Yahoo Mail** or 
 
 ## Short description
 
-Unofficial. One-line inbox, clear unread mail, full folder list, and fewer ads for the new Yahoo Mail. One click, easy to undo.
+Unofficial. Brings a one-line inbox, clear unread mail, and the full folder list to the new Yahoo Mail. One click, easy to undo.
 
 ## Full description
 
@@ -31,8 +31,8 @@ Compact rows fit more messages on screen, with text at its normal size.
 KNOW WHAT'S UNREAD
 Unread emails are bold and bright. Read ones recede. Unread counts stand out next to your folders.
 
-LESS CLUTTER
-Hides ad slots, AI cards, "Go ad-free" and similar. Everything inside your emails stays as the sender wrote it.
+LESS IN THE WAY
+Close the side panel, and drop the category label from every row. Your emails stay exactly as they were sent.
 
 MAKE IT YOURS
 - Classic, Basic and Modern looks, or mix your own
@@ -46,7 +46,7 @@ MAKE IT YOURS
 PRIVATE
 Collects nothing and sends nothing. Runs only on mail.yahoo.com. Open source.
 
-It can't bring back features Yahoo has removed. This is an independent project, not made by or affiliated with Yahoo. Yahoo is a trademark of its owner.
+It changes only layout and appearance. It doesn't block ads, and it can't bring back features Yahoo has removed. This is an independent project, not made by or affiliated with Yahoo. Yahoo is a trademark of its owner.
 
 ## Details
 

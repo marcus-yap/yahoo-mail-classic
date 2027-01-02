@@ -35,7 +35,7 @@ jobs:
       - name: Build store packages
         run: node scripts/package.mjs --unpacked
       - name: Check against Firefox add-on rules
-        run: npx --yes addons-linter@latest dist/firefox.zip
+        run: npx --yes addons-linter@10.18.0 dist/firefox.zip
       - name: Test in Firefox
         if: always()
         run: node scripts/firefox-check.mjs

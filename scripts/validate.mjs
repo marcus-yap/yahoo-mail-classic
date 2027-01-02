@@ -203,7 +203,7 @@ for (const id of requiredIds) {
 }
 for (const [key, values] of Object.entries(YMC.CHOICES)) {
   for (const value of values) {
-    const control = key === "colors" ? `<option value="${value}">` : `name="${key}" value="${value}"`;
+    const control = `name="${key}" value="${value}"`;
     assert(popupHtml.includes(control), `popup.html has no control for ${key}: ${value}`);
   }
 }
@@ -212,9 +212,11 @@ console.log(`OK popup.html bindings (${requiredIds.size} ids verified)`);
 // 6. Verify the stylesheet, parts registry, and content script agree
 const uiCss = stripCssComments(readText("classic-ui.css"));
 const parts = Object.entries(sandbox.YMC_PARTS);
+// Pieces of a row, labeled by content.js rather than found through parts.js.
+const PIECES = ["sender", "sender-box", "subject", "snippet", "date", "category", "picture", "checkbox-box"];
 const styledParts = new Set([...uiCss.matchAll(/data-ymc-part="([^"]+)"/g)].map(([, name]) => name));
 for (const name of styledParts) {
-  assert(name in sandbox.YMC_PARTS, `classic-ui.css styles unknown part "${name}"`);
+  assert(name in sandbox.YMC_PARTS || PIECES.includes(name), `classic-ui.css styles unknown part "${name}"`);
 }
 for (const [name, { label, selectors }] of parts) {
   assert(styledParts.has(name), `Part "${name}" is never styled`);
@@ -231,6 +233,6 @@ for (const key of Object.keys(YMC.DEFAULTS)) {
     assert(uiCss.includes(`${attr}="${value}"`), `Setting "${key}" has no rule gated on ${attr}="${value}"`);
   }
 }
-const avatar = readText("content.js").match(/const AVATAR =\s+'(.+)';/)?.[1];
-assert(avatar && uiCss.includes(avatar), "AVATAR in content.js does not match classic-ui.css");
+// :has() is matched again whenever anything inside changes, which made scrolling slow.
+assert(!uiCss.includes(":has("), "classic-ui.css must not use :has(); label the element in content.js instead");
 console.log(`OK page parts (${parts.length} parts with backups, ${Object.keys(YMC.DEFAULTS).length} settings)`);

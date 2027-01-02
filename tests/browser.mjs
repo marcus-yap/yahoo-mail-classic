@@ -50,8 +50,18 @@ export async function poll(fn, message, timeoutMs = 10_000) {
 
 export async function launch(extensionDir) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ymc-test-"));
+  // On Windows, Edge would sign this profile in with the user's own account and
+  // load their extensions, whose pages then push the tests into the background.
+  fs.mkdirSync(path.join(profile, "Default"));
+  fs.writeFileSync(
+    path.join(profile, "Default", "Preferences"),
+    JSON.stringify({ signin: { allowed: false, allowed_on_next_startup: false } })
+  );
   const args = [
     "--headless=new",
+    "--disable-sync",
+    "--allow-browser-signin=false",
+    "--disable-features=msImplicitSignin",
     "--remote-debugging-pipe",
     "--enable-unsafe-extension-debugging",
     "--no-first-run",

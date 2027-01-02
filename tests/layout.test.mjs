@@ -193,29 +193,23 @@ describe("list details", () => {
 });
 
 describe("clean-up", () => {
-  it("hides every kind of ad slot, but nothing in an email", async () => {
-    const slots = ["gam-iframe", "gam-native-ad-1", "gam-native-footer-ad", "leaderboard-ad", "leaderboard-ad-top",
-      "mid-center-premium-ad", "preview-pane-search-ad", "search-ad", "top-promo-row", "TLDR_simple_summary",
-      "visit-site-ad-disclosure-label", "redirect-to-affiliate-link-visit-site"];
-    const markup = (where) => slots.map((id) => `<div data-test-id="${id}" class="${where}">x</div>`).join("");
-    await t.openMail(
-      FIXTURE.replace('<div data-test-id="pencil-ad-1"', `${markup("slot")}<div data-test-id="pencil-ad-1"`).replace(
-        '<div id="body-ad"',
-        `${markup("quoted")}<div id="body-ad"`
-      )
+  it("never hides ads or upgrade offers", async () => {
+    const slots = ["gam-iframe", "gam-native-ad-1", "leaderboard-ad", "top-promo-row", "search-ad",
+      "redirect-to-affiliate-link-visit-site"];
+    const markup = slots.map((id) => `<div data-test-id="${id}" class="slot">x</div>`).join("");
+    await t.openMail(FIXTURE.replace('<div data-test-id="pencil-ad-1"', `${markup}<div data-test-id="pencil-ad-1"`));
+    const shown = await t.mail.eval(
+      `[...document.querySelectorAll(".slot, #ad, #taboola")].filter((el) => el.getClientRects().length).length`
     );
-    const count = (name) =>
-      t.mail.eval(`[...document.querySelectorAll(".${name}")].filter((el) => el.getClientRects().length).length`);
-    assert.equal(await count("slot"), 0);
-    assert.equal(await count("quoted"), slots.length);
+    assert.equal(shown, slots.length + 2);
   });
 
-  it("removes top-bar clutter and can bring it back", async () => {
+  it("simplifies the top bar and can bring it back", async () => {
     await openList();
     const shown = () =>
       t.mail.eval(() => ["feedback", "adfree", "home"].filter((id) => document.getElementById(id).getClientRects().length));
-    assert.deepEqual(await shown(), []);
-    await t.setSettings({ hideExtras: false, hideClutter: false });
+    assert.deepEqual(await shown(), ["adfree"]);
+    await t.setSettings({ hideExtras: false });
     await t.settle();
     assert.deepEqual(await shown(), ["feedback", "adfree", "home"]);
   });
@@ -278,5 +272,31 @@ describe("one-click classic layout", () => {
     await t.openMail(MOCK);
     await new Promise((r) => setTimeout(r, 2200));
     assert.equal(await notice(), "");
+  });
+});
+
+describe("speed", () => {
+  it("adds little work while scrolling", async () => {
+    await openList();
+    await t.mail.call("Performance.enable");
+    const styleMs = async () => {
+      const read = async () =>
+        (await t.mail.call("Performance.getMetrics")).metrics.find((m) => m.name === "RecalcStyleDuration").value * 1000;
+      const start = await read();
+      await t.mail.eval(async () => {
+        const scroller = document.getElementById("scroller");
+        for (let i = 0; i < 60; i++) {
+          scroller.scrollTop = i * 60;
+          await new Promise(requestAnimationFrame);
+        }
+      });
+      return (await read()) - start;
+    };
+    const on = await styleMs();
+    await t.setSettings({ enabled: false });
+    await t.settle();
+    const off = await styleMs();
+    // Styles with :has() were about 10 times slower; compact rows alone account for some.
+    assert.ok(on < off * 4 + 20, `${on.toFixed(0)}ms on, ${off.toFixed(0)}ms off`);
   });
 });

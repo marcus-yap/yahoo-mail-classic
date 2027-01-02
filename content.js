@@ -1,10 +1,14 @@
 /*
  * Yahoo Mail Classic Look — Content Script
  *
- * Mirrors settings onto <html> as data-ymc-* attributes, marks the parts of the
- * page listed in parts.js, and tags each message row as unread or read from
- * semantic attributes and computed styles — never obfuscated class names.
- * classic-ui.css does all the styling.
+ * Mirrors settings onto <html> as data-ymc-* attributes, labels the parts of the
+ * page listed in parts.js and the pieces of each message row, and tells unread
+ * rows from read ones. classic-ui.css does all the styling from those labels.
+ *
+ * Speed matters here, because Yahoo redraws rows while scrolling. Each row is
+ * labeled once, as it is added and before it is drawn, using only its structure.
+ * That keeps the stylesheet to simple lookups (no :has()) and avoids asking the
+ * browser for computed styles or sizes, which would force extra layout work.
  */
 (function () {
   "use strict";
@@ -13,25 +17,28 @@
   const ROW = `:is(${PARTS.row.selectors.join(", ")})`;
   const PART = "data-ymc-part";
   const STATE = "data-ymc-state";
-  const PROBE = "data-ymc-probe";
   const DAY = "data-ymc-day";
+  const CHECKED = "data-ymc-checked";
+  const PROBE = "data-ymc-probe";
+
   const MAX_ONE_LINE_PX = 60; // Yahoo's one-line rows are 44px, its others 84px.
   const THEME_INTERVAL_MS = 400;
-
-  // Kept in step with the selectors in classic-ui.css by scripts/validate.mjs.
-  // The [id^="email-"] guard keeps both from ever matching a row's own text.
-  const AVATAR =
-    ':is([data-test-id="avatar-search-by-sender"], div:has(> [role="checkbox"]) + div:has(img, svg)):not(:has([id^="email-"]))';
-  const HEADER_PIECES = "#ybar-logo, #ybar-inserted-content";
+  const SEARCH_INTERVAL_MS = 300;
 
   const root = document.documentElement;
   const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
-  let settings = YMC.DEFAULTS;
+  let settings = YMC.normalize({});
+  let look = YMC.resolveLook(settings);
   let observer = null;
 
   function setAttr(el, name, value) {
     if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  }
+
+  function toggleAttr(el, name, on) {
+    if (on) setAttr(el, name, "true");
+    else if (el.hasAttribute(name)) el.removeAttribute(name);
   }
 
   const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -39,7 +46,7 @@
   /** Everything classic-ui.css needs to know, as attributes on <html>. */
   function applyRootAttributes() {
     const { enabled } = settings;
-    const styled = { ...settings, ...YMC.resolveLook(settings) };
+    const styled = { ...settings, ...look };
     for (const key of Object.keys(YMC.DEFAULTS)) {
       if (key === "enabled" || key === "look" || key in YMC.RANGES) continue;
       const name = `data-ymc-${kebab(key)}`;
@@ -47,6 +54,8 @@
       else root.removeAttribute(name);
     }
     setAttr(root, "data-ymc-enabled", String(enabled));
+    // At 100%, leave the email alone instead of applying a zoom that does nothing.
+    toggleAttr(root, "data-ymc-email-zoom", enabled && settings.emailTextPct !== 100);
     root.style.setProperty("--ymc-right-margin", `${settings.rightMarginPx}px`);
     root.style.setProperty("--ymc-email-zoom", String(settings.emailTextPct / 100));
   }
@@ -69,7 +78,6 @@
     let el =
       document.querySelector('[data-test-id="virtual-list-container"]') ||
       document.querySelector('[role="main"]') ||
-      document.querySelector('[data-test-id="mail-app-component"]') ||
       document.body;
 
     for (; el; el = el.parentElement) {
@@ -106,8 +114,7 @@
   let darkBody = null; // What Yahoo had on <body>, to put back later.
   let lightSwitches = 0;
 
-  const wantsLight = () =>
-    settings.enabled && settings.lightLooks && YMC.resolveLook(settings).colors !== "yahoo";
+  const wantsLight = () => settings.enabled && settings.lightLooks && look.colors !== "yahoo";
 
   function syncLightTheme() {
     const { body } = document;
@@ -137,8 +144,153 @@
   }
 
   /* ------------------------------------------------------------------------
-     Multi-signal unread/read classification (no hashed CSS classes)
+     Page parts: find each one by its main selector, else by a backup
      ------------------------------------------------------------------------ */
+
+  const found = new Map();
+  let searchTimer = 0;
+  let nextSearch = 0;
+
+  /** Look for parts that aren't on the page yet; often nothing is missing. */
+  function findMissingParts() {
+    const missing = Object.entries(PARTS).filter(
+      ([name, { many }]) => !many && !found.get(name)?.isConnected
+    );
+    if (missing.length === 0) return;
+
+    // Some pages lack some parts for good, so don't search on every change.
+    const wait = nextSearch - performance.now();
+    if (wait > 0) {
+      searchTimer ||= setTimeout(() => {
+        searchTimer = 0;
+        markParts();
+      }, wait);
+      return;
+    }
+    nextSearch = performance.now() + SEARCH_INTERVAL_MS;
+
+    for (const [name, { selectors }] of missing) {
+      found.delete(name);
+      for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (!el) continue;
+        found.set(name, el);
+        setAttr(el, PART, name);
+        if (name === "list") measureRows();
+        if (name === "reader" || name === "panel") scheduleThemeSync();
+        break;
+      }
+    }
+  }
+
+  const headerIsComplete = (header) =>
+    Boolean(header?.querySelector("#ybar-logo") && header.querySelector("#ybar-inserted-content"));
+
+  function markParts() {
+    if (!observer) return;
+    findMissingParts();
+
+    // Recolor the top bar and tab bar only when they hold what we expect.
+    const header = found.get("header");
+    if (header) toggleAttr(header, "data-ymc-complete", headerIsComplete(header));
+    const toolbar = found.get("toolbar");
+    const hasTabs = Boolean(toolbar?.isConnected && toolbar.querySelector('[role="tab"]'));
+    if (toolbar) toggleAttr(toolbar, "data-ymc-complete", hasTabs);
+    toggleAttr(root, "data-ymc-tabs", hasTabs);
+
+    for (const badge of found.get("left-rail")?.querySelectorAll('[data-test-id="badge"]') ?? []) {
+      const filled = badge.hasChildNodes();
+      toggleAttr(badge, "data-ymc-filled", filled);
+      const item = badge.closest('[data-test-id="menu-list-item"]');
+      if (item) toggleAttr(item, "data-ymc-filled", filled);
+    }
+  }
+
+  /** One-line or tall rows: only worth measuring once for each list. */
+  function measureRows() {
+    requestAnimationFrame(() => {
+      const row = found.get("list")?.querySelector(ROW);
+      if (!row?.offsetHeight) return;
+      setAttr(root, "data-ymc-rows", row.offsetHeight <= MAX_ONE_LINE_PX ? "one-line" : "tall");
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Rows: label the pieces that classic-ui.css styles
+     ------------------------------------------------------------------------ */
+
+  const PIECES = { sender: "sender", subject: "subject", snippet: "snippet", date: "date" };
+  const holdsText = (el) => el.querySelector('[id^="email-"]') !== null;
+
+  function labelPieces(row) {
+    const pieces = {};
+    for (const el of row.querySelectorAll('[id^="email-"]')) {
+      if (el.id.startsWith("email-subject-snippet-")) {
+        pieces.spoken = el; // Screen-reader text in front of the subject.
+        continue;
+      }
+      const name = PIECES[el.id.split("-", 2)[1]];
+      if (!name) continue;
+      pieces[name] = el;
+      setAttr(el, PART, name);
+    }
+
+    const senderBox = pieces.sender?.parentElement;
+    if (senderBox && senderBox !== row) setAttr(senderBox, PART, "sender-box");
+
+    // The category label: before the subject in one-line rows, after the sender in tall ones.
+    const before = pieces.spoken?.parentElement?.previousElementSibling;
+    const after = senderBox?.nextElementSibling;
+    const label =
+      before && !holdsText(before) ? before : after?.getAttribute("aria-hidden") === "false" ? after : null;
+    if (label && !holdsText(label)) setAttr(label, PART, "category");
+
+    // The sender's picture. In tall rows it shares its place with the checkbox.
+    const checkbox = row.querySelector('[role="checkbox"]');
+    const checkboxBox = checkbox?.parentElement;
+    const beside = checkboxBox?.nextElementSibling;
+    const shared = beside && !holdsText(checkboxBox) && !holdsText(beside) && beside.querySelector("img, svg");
+    const picture = row.querySelector('[data-test-id="avatar-search-by-sender"]') ?? (shared ? beside : null);
+    if (picture && !holdsText(picture)) {
+      setAttr(picture, PART, "picture");
+      if (shared) setAttr(checkboxBox, PART, "checkbox-box");
+    }
+    toggleAttr(row, CHECKED, checkbox?.getAttribute("aria-checked") === "true");
+    return Boolean(picture);
+  }
+
+  /* ------------------------------------------------------------------------
+     Unread or read, from the cheapest reliable signal
+     ------------------------------------------------------------------------ */
+
+  let statusSeen = false;
+
+  function readAriaState(row) {
+    for (const id of (row.getAttribute("aria-labelledby") ?? "").split(/\s+/)) {
+      if (!/unread|status/i.test(id)) continue;
+      const text = document.getElementById(id)?.textContent ?? "";
+      if (/\bunread\b/i.test(text)) return "unread";
+      if (/\bread\b/i.test(text)) return "read";
+    }
+    // Row labels include the subject, so only trust a leading status word.
+    return /^\s*unread\b/i.test(row.getAttribute("aria-label") ?? "") ? "unread" : null;
+  }
+
+  /** State from structure alone, or null if that isn't conclusive. */
+  function readQuickState(row) {
+    const readAttr = row.getAttribute("data-test-read");
+    if (readAttr === "false") return "unread";
+    if (readAttr === "true") return "read";
+
+    // Yahoo adds this screen-reader status to unread rows only. Once one has been
+    // seen, its absence is just as telling.
+    if (row.querySelector('[id^="unread-message-status"]')) {
+      statusSeen = true;
+      return "unread";
+    }
+    if (statusSeen) return "read";
+    return readAriaState(row);
+  }
 
   function isVisible(el) {
     const cs = getComputedStyle(el);
@@ -155,35 +307,8 @@
     return [indicator, ...indicator.querySelectorAll("*")].some(
       (el) =>
         isVisible(el) &&
-        (el.localName === "svg" ||
-          parseOpaqueRgb(getComputedStyle(el).backgroundColor) !== null)
+        (el.localName === "svg" || parseOpaqueRgb(getComputedStyle(el).backgroundColor) !== null)
     );
-  }
-
-  function readAriaState(row) {
-    for (const id of (row.getAttribute("aria-labelledby") ?? "").split(/\s+/)) {
-      if (!/unread|status/i.test(id)) continue;
-      const text = document.getElementById(id)?.textContent ?? "";
-      if (/\bunread\b/i.test(text)) return "unread";
-      if (/\bread\b/i.test(text)) return "read";
-    }
-    // Row labels include the subject, so only trust a leading status word.
-    return /^\s*unread\b/i.test(row.getAttribute("aria-label") ?? "") ? "unread" : null;
-  }
-
-  /** State from Yahoo's explicit signals, or null if the row offers none. */
-  function readExplicitState(row) {
-    const readAttr = row.getAttribute("data-test-read");
-    if (readAttr === "false") return "unread";
-    if (readAttr === "true") return "read";
-
-    // Screen-reader status that Yahoo renders on unread rows only.
-    if (row.querySelector('[id^="unread-message-status"]')) return "unread";
-
-    const indicator = row.querySelector('[data-test-id="unread-indicator"]');
-    if (indicator) return hasVisibleUnreadDot(indicator) ? "unread" : "read";
-
-    return readAriaState(row);
   }
 
   function readWeightState(row) {
@@ -194,87 +319,80 @@
     return Number(getComputedStyle(sample).fontWeight) >= 600 ? "unread" : "read";
   }
 
-  function classifyRows(rows) {
-    const states = new Map();
-    const unsure = [];
+  const needsRowStates = () => settings.unreadStyle !== "off";
+  const unsureRows = new Set();
+  let scanScheduled = false;
 
-    // All reads happen before any write so a scan costs one style pass.
+  /** Rows that need computed styles: read them all together, then write. */
+  function scanUnsureRows() {
+    scanScheduled = false;
+    const rows = [...unsureRows].filter((row) => row.isConnected);
+    unsureRows.clear();
+    if (!observer || !needsRowStates()) return;
+
+    const states = new Map();
+    const byWeight = [];
     for (const row of rows) {
       // Hidden rows look "read" because nothing in them is visible; they are
-      // rescanned when the attribute change that reveals them is observed.
+      // checked again when the attribute change that reveals them is observed.
       if (row.getClientRects().length === 0) continue;
-      const state = readExplicitState(row);
-      if (state) states.set(row, state);
-      else unsure.push(row);
+      const quick = readQuickState(row);
+      const indicator = quick ? null : row.querySelector('[data-test-id="unread-indicator"]');
+      if (quick) states.set(row, quick);
+      else if (indicator) states.set(row, hasVisibleUnreadDot(indicator) ? "unread" : "read");
+      else byWeight.push(row);
     }
 
     // Last resort: Yahoo's own font weight. The probe attribute suspends our
     // font-weight override (and nothing else) while it is measured.
-    if (unsure.length) {
-      for (const row of unsure) row.setAttribute(PROBE, "");
-      for (const row of unsure) {
-        const state = readWeightState(row);
-        if (state) states.set(row, state);
-      }
-      for (const row of unsure) row.removeAttribute(PROBE);
+    for (const row of byWeight) row.setAttribute(PROBE, "");
+    for (const row of byWeight) {
+      const state = readWeightState(row);
+      if (state) states.set(row, state);
     }
+    for (const row of byWeight) row.removeAttribute(PROBE);
 
     for (const [row, state] of states) setAttr(row, STATE, state);
-    markDayBreaks(rows);
   }
 
-  /* ------------------------------------------------------------------------
-     List shape: one-line rows, and where today's messages end
-     ------------------------------------------------------------------------ */
+  function classify(row) {
+    const state = readQuickState(row);
+    if (state) {
+      setAttr(row, STATE, state);
+      return;
+    }
+    unsureRows.add(row);
+    if (scanScheduled) return;
+    scanScheduled = true;
+    requestAnimationFrame(scanUnsureRows);
+  }
 
   // Yahoo shows a clock time for today and a date for anything older.
   const isToday = (row) =>
     /\d[:.]\d\d(?![.\d])/.test(row?.querySelector('[id^="email-date-"]')?.textContent ?? "");
 
-  function markDayBreaks(rows) {
-    for (const row of rows) {
-      const above = row.closest("li")?.previousElementSibling?.querySelector(ROW);
-      const isBreak = Boolean(above) && isToday(above) && !isToday(row);
-      if (isBreak) setAttr(row, DAY, "earlier");
-      else if (row.hasAttribute(DAY)) row.removeAttribute(DAY);
-    }
-  }
-
-  function markListShape(rows) {
-    const row = rows[0];
-    if (!row?.offsetHeight) return;
-    setAttr(root, "data-ymc-rows", row.offsetHeight <= MAX_ONE_LINE_PX ? "one-line" : "tall");
-  }
-
-  /* ------------------------------------------------------------------------
-     Page parts: find each one by its main selector, else by a backup
-     ------------------------------------------------------------------------ */
-
-  const found = new Map();
-
-  function markParts() {
-    for (const [name, { selectors, many }] of Object.entries(PARTS)) {
-      if (many || found.get(name)?.isConnected) continue;
-      found.delete(name);
-      for (const selector of selectors) {
-        const el = document.querySelector(selector);
-        if (!el) continue;
-        found.set(name, el);
-        setAttr(el, PART, name);
-        break;
-      }
-    }
+  function markDayBreak(row) {
+    const above = row.closest("li")?.previousElementSibling?.querySelector(ROW);
+    const isBreak = Boolean(above) && isToday(above) && !isToday(row);
+    if (isBreak) setAttr(row, DAY, "earlier");
+    else if (row.hasAttribute(DAY)) row.removeAttribute(DAY);
   }
 
   function trackRows(rows) {
-    for (const row of rows) setAttr(row, PART, "row");
-    scheduleScan(rows);
+    for (const row of rows) {
+      setAttr(row, PART, "row");
+      labelPieces(row);
+      if (needsRowStates()) classify(row);
+      if (settings.dayDivider) markDayBreak(row);
+    }
   }
 
-  const needsRowStates = () =>
-    settings.unreadStyle !== "off" ||
-    settings.dayDivider ||
-    YMC.resolveLook(settings).colors !== "yahoo";
+  function clearRowStates() {
+    for (const row of document.querySelectorAll(`[${STATE}], [${DAY}]`)) {
+      row.removeAttribute(STATE);
+      row.removeAttribute(DAY);
+    }
+  }
 
   /* ------------------------------------------------------------------------
      Health check: which parts the features in use can still find
@@ -286,7 +404,6 @@
   }
 
   function checkHealth() {
-    const look = YMC.resolveLook(settings);
     const checks = [];
     const check = (label, status) => checks.push({ label, status });
     const checkPart = (name) => check(PARTS[name].label, partStatus(name));
@@ -294,11 +411,11 @@
     if (settings.hideRightRail) checkPart("right-rail");
     if (look.squarePanels) checkPart("panel");
     if (look.colors !== "yahoo") {
-      check(PARTS.header.label, document.querySelector(HEADER_PIECES) ? partStatus("header") : "missing");
+      const header = PARTS.header.selectors.map((s) => document.querySelector(s)).find(Boolean);
+      check(PARTS.header.label, headerIsComplete(header) ? partStatus("header") : "missing");
     }
     if (wantsLight()) check("Light theme", detectTheme() === "light" ? "ok" : "missing");
     if (look.classicFont || settings.clearSidebar) checkPart("left-rail");
-    if (look.colors === "basic") checkPart("toolbar");
 
     // An empty folder has no rows to check; unlabeled subjects mean they moved.
     const rows = Array.from(document.querySelectorAll(ROW));
@@ -311,15 +428,19 @@
         checkPart("list");
       }
       if (rows.length && needsRowStates()) {
-        const explicit = rows.some((row) => readExplicitState(row));
+        const explicit = rows.some(
+          (row) => readQuickState(row) || row.querySelector('[data-test-id="unread-indicator"]')
+        );
         check("Unread status", explicit ? "ok" : rows.some(readWeightState) ? "backup" : "missing");
       }
       if (rows.length && look.hideAvatars) {
-        check("Sender avatars", rows.some((row) => row.querySelector(AVATAR)) ? "ok" : "missing");
+        check("Sender pictures", rows.some(labelPieces) ? "ok" : "missing");
       }
     }
     return {
-      onMailPage: Boolean(rows.length || ["reader", "panel", "left-rail"].some((n) => partStatus(n) !== "missing")),
+      onMailPage: Boolean(
+        rows.length || ["reader", "panel", "left-rail"].some((name) => partStatus(name) !== "missing")
+      ),
       checks,
     };
   }
@@ -329,60 +450,47 @@
   });
 
   /* ------------------------------------------------------------------------
-     Change tracking: only rows touched by a mutation are re-examined
+     Change tracking: only what a change touches is looked at again
      ------------------------------------------------------------------------ */
 
-  const dirtyRows = new Set();
-  let scanScheduled = false;
-
-  function scheduleScan(rows) {
-    for (const row of rows) dirtyRows.add(row);
-    if (scanScheduled || dirtyRows.size === 0) return;
-    scanScheduled = true;
-    requestAnimationFrame(() => {
-      scanScheduled = false;
-      const rows = [...dirtyRows].filter((row) => row.isConnected);
-      dirtyRows.clear();
-      if (!observer) return;
-      markListShape(rows);
-      if (needsRowStates()) classifyRows(rows);
-    });
-  }
-
   function onMutations(mutations) {
+    const rows = new Set();
     const containers = new Set();
+    let partsChanged = false;
 
     for (const { type, target, addedNodes } of mutations) {
       const el = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-      const row = el?.closest(ROW);
+      if (!el) continue;
+      const row = el.closest(ROW);
       if (row) {
-        trackRows([row]);
+        rows.add(row);
       } else if (type === "attributes") {
         containers.add(el);
       } else if (el === document.head) {
         scheduleThemeSync();
-      } else {
+      } else if (type === "childList") {
+        partsChanged = true;
         for (const node of addedNodes) {
           if (node.nodeType === Node.ELEMENT_NODE) containers.add(node);
         }
       }
     }
 
-    if (containers.size) {
+    // Changes around rows: the list was mounted, filled, revealed, or re-themed.
+    for (const el of containers) {
+      if (!el.isConnected) continue;
+      if (el.contains(document.body)) scheduleThemeSync();
+      if (el.matches(ROW)) rows.add(el);
+      else if (el.firstElementChild) for (const row of el.querySelectorAll(ROW)) rows.add(row);
+    }
+
+    // A new list just arrived: size its rows before they are seen.
+    if (rows.size && !found.get("list")?.isConnected) nextSearch = 0;
+    if (partsChanged || containers.has(document.body)) {
       markParts();
       syncLightTheme();
     }
-
-    // Changes around rows (list mounted, revealed, or re-themed).
-    for (const el of containers) {
-      if (el.matches(ROW)) {
-        trackRows([el]);
-        continue;
-      }
-      const rows = el.querySelectorAll(ROW);
-      if (rows.length || el.contains(document.body)) scheduleThemeSync();
-      trackRows(rows);
-    }
+    trackRows(rows);
   }
 
   function startObserver() {
@@ -395,8 +503,8 @@
       attributes: true,
       attributeFilter: [
         "class",
-        "style",
         "hidden",
+        "aria-checked",
         "aria-label",
         "aria-labelledby",
         "data-test-read",
@@ -411,13 +519,6 @@
   function stopObserver() {
     observer?.disconnect();
     observer = null;
-  }
-
-  function clearRowStates() {
-    for (const row of document.querySelectorAll(`[${STATE}], [${DAY}]`)) {
-      row.removeAttribute(STATE);
-      row.removeAttribute(DAY);
-    }
   }
 
   /* ------------------------------------------------------------------------
@@ -457,23 +558,25 @@
 
   function apply() {
     applyRootAttributes();
-    if (!settings.enabled || !needsRowStates()) clearRowStates();
+    if (!settings.enabled || !needsRowStates() || !settings.dayDivider) clearRowStates();
     syncLightTheme();
     if (!settings.enabled) return stopObserver();
     startObserver();
     scheduleThemeSync();
+    nextSearch = 0;
     markParts();
     trackRows(document.querySelectorAll(ROW));
   }
 
   async function sync() {
     settings = await YMC.load();
+    look = YMC.resolveLook(settings);
     apply();
   }
 
   sync();
-  chrome.storage.onChanged.addListener((_changes, areaName) => {
-    if (areaName === "local") sync();
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "local" && Object.keys(changes).some((key) => key in YMC.DEFAULTS)) sync();
   });
   darkScheme.addEventListener("change", scheduleThemeSync);
   document.addEventListener("mousedown", onMiddleClick, true);

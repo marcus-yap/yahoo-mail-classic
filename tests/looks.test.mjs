@@ -91,7 +91,7 @@ describe("looks", () => {
     await t.settle();
     assert.equal(await t.css("toolbar", "background-color"), "rgb(91, 51, 150)");
     assert.equal(await t.css("tab", "color"), "rgb(255, 255, 255)");
-    assert.equal(await t.css("filter", "color"), "rgb(255, 255, 255)");
+    assert.equal(await t.cssOf("#filter svg", "color"), "rgb(255, 255, 255)");
     assert.equal(await t.css("menu-item", "color"), menuColor);
     await t.mail.eval(`document.getElementById("tab").remove()`);
     assert.equal(await t.css("toolbar", "background-color"), "rgb(255, 255, 255)");
@@ -234,7 +234,7 @@ describe("popup", () => {
       look: document.querySelector('input[name="look"]:checked').value,
       font: document.getElementById("classicFont").checked,
       avatars: document.getElementById("hideAvatars").checked,
-      colors: document.getElementById("colors").value,
+      colors: document.querySelector('input[name="colors"]:checked').value,
     }));
 
   it("turns a preset into a custom look when one part changes", async () => {
@@ -246,19 +246,42 @@ describe("popup", () => {
     assert.deepEqual(await shownLook(), { look: "custom", font: false, avatars: true, colors: "basic" });
   });
 
-  it("fits the browser's 600px popup limit with any section open", async () => {
+  it("fits the browser's 600px popup limit, and keeps its size between tabs", async () => {
     const heights = await t.popup.eval(async () => {
-      for (const id of ["setupCard", "undoBtn", "setupBtn"]) document.getElementById(id).hidden = false;
-      document.getElementById("setupText").textContent = "Get one line per email and the full folder list. Yahoo Mail will reload twice.";
+      for (const id of ["setupCard", "undoBtn", "setupBtn", "rowSizeNote"]) document.getElementById(id).hidden = false;
+      document.getElementById("setupText").textContent = "Get one line per email and the full folder list. Yahoo Mail reloads twice.";
       const health = document.getElementById("health");
       health.hidden = false;
-      health.textContent = "Page check: can't find right rail, message rows, unread status. Yahoo may have changed its layout.";
-      return [...document.querySelectorAll("details")].map((section) => {
-        section.open = true;
-        return [section.querySelector("summary").textContent, document.body.getBoundingClientRect().height];
+      health.textContent = "Can't find right rail, message rows, unread status. Yahoo may have changed its layout.";
+      return [...document.querySelectorAll('[role="tab"]')].map((tab) => {
+        tab.click();
+        return document.body.getBoundingClientRect().height;
       });
     });
-    for (const [name, height] of heights) assert.ok(height <= 600, `${name}: popup is ${height}px tall`);
+    assert.equal(new Set(heights).size, 1, heights.join());
+    assert.ok(heights[0] <= 600, `popup is ${heights[0]}px tall`);
+  });
+
+  it("shows one tab at a time and moves between them with the arrow keys", async () => {
+    const page = await t.openPopup();
+    await page.eval(`document.getElementById("tab-inbox").focus()`);
+    const visible = () =>
+      page.eval(`[...document.querySelectorAll('[role="tabpanel"]')].filter((p) => getComputedStyle(p).visibility === "visible").map((p) => p.id)`);
+    assert.deepEqual(await visible(), ["panel-inbox"]);
+    await page.key("ArrowRight");
+    assert.deepEqual(await visible(), ["panel-look"]);
+    assert.equal(await page.eval("document.activeElement.id"), "tab-look");
+    await page.close();
+  });
+
+  it("can take back a reset", async () => {
+    await t.setSettings({ look: "basic", rightMarginPx: 4 });
+    await t.popup.eval(`document.getElementById("resetBtn").click()`);
+    await poll(async () => (await t.getSettings()).look === "classic", "reset");
+    await poll(() => t.popup.eval(`document.getElementById("resetBtn").textContent === "Undo reset"`), "undo offered");
+    await t.popup.eval(`document.getElementById("resetBtn").click()`);
+    await poll(async () => (await t.getSettings()).look === "basic", "undo");
+    assert.equal((await t.getSettings()).rightMarginPx, 4);
   });
 
   it("shows the page check for the mail tab in front", async () => {
@@ -270,7 +293,7 @@ describe("popup", () => {
     await poll(async () => /backup for right rail/.test(await text()), "backup notice");
     await t.mail.eval(`document.getElementById("rail").remove()`);
     await page.call("Page.reload");
-    await poll(async () => /can't find right rail/.test(await text()), "missing notice");
+    await poll(async () => /Can't find right rail/.test(await text()), "missing notice");
     await page.close();
   });
 });

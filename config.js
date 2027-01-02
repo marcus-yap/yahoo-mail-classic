@@ -17,8 +17,6 @@
     showAddresses: false,
     emailTextPct: 100,
 
-    // Clean-up
-    hideClutter: true,
     hideExtras: true,
 
     // A named preset from LOOKS, or "custom" to use the options below it.
@@ -71,7 +69,7 @@
     const settings = {};
     for (const [key, fallback] of Object.entries(DEFAULTS)) {
       let value = stored?.[key];
-      // Until v2.6.0 the classic look was called "before".
+      // Early development versions called the classic look "before".
       if (key === "look" && value === "before") value = "classic";
 
       if (key in CHOICES) {

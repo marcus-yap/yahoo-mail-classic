@@ -2,7 +2,13 @@
 if (typeof importScripts === "function") importScripts("config.js");
 
 // Settings that earlier versions stored under other names.
-const LEGACY_KEYS = ["classicFlatStyle", "compactChrome", "classicColors", "unreadContrast"];
+const LEGACY_KEYS = [
+  "classicFlatStyle",
+  "compactChrome",
+  "classicColors",
+  "unreadContrast",
+  "hideClutter",
+];
 
 /** Mark the icon only while paused, so that it stays quiet when all is well. */
 async function syncBadge() {
