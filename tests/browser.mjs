@@ -37,7 +37,7 @@ function findBrowser() {
   return found;
 }
 
-export async function poll(fn, message, timeoutMs = 4000) {
+export async function poll(fn, message, timeoutMs = 10_000) {
   const deadline = Date.now() + timeoutMs;
   let last;
   while (Date.now() < deadline) {

@@ -77,17 +77,55 @@
   let themeTimer = 0;
 
   function syncTheme() {
-    if (observer) setAttr(root, "data-ymc-theme", detectTheme());
+    if (observer && document.body) setAttr(root, "data-ymc-theme", detectTheme());
   }
 
   /** Detect now, then once more after the page (or a color fade) has settled. */
   function scheduleThemeSync() {
-    if (themeTimer) return;
+    if (themeTimer || !document.body) return;
     syncTheme();
     themeTimer = setTimeout(() => {
       themeTimer = 0;
       syncTheme();
     }, THEME_INTERVAL_MS);
+  }
+
+  /* ------------------------------------------------------------------------
+     Light looks: switch to the light theme Yahoo already ships in the page
+     ------------------------------------------------------------------------ */
+
+  const MAX_LIGHT_SWITCHES = 10;
+  let darkBody = null; // What Yahoo had on <body>, to put back later.
+  let lightSwitches = 0;
+
+  const wantsLight = () =>
+    settings.enabled && settings.lightLooks && YMC.resolveLook(settings).colors !== "yahoo";
+
+  function syncLightTheme() {
+    const { body } = document;
+    if (!body) return;
+
+    if (!wantsLight()) {
+      if (!darkBody) return;
+      body.classList.remove("uds-color-mode-light");
+      body.classList.add(...darkBody.classes);
+      if (darkBody.scheme) setAttr(body, "data-color-scheme", darkBody.scheme);
+      darkBody = null;
+      return;
+    }
+
+    const classes = ["dark", "uds-color-mode-dark"].filter((name) => body.classList.contains(name));
+    const scheme = body.getAttribute("data-color-scheme");
+    if (classes.length === 0 && scheme !== "dark") return;
+
+    // If Yahoo keeps switching back, let it win rather than flicker forever.
+    if (lightSwitches >= MAX_LIGHT_SWITCHES) return;
+    if (lightSwitches++ === 0) setTimeout(() => (lightSwitches = 0), 5000);
+
+    darkBody = { classes: classes.length ? classes : (darkBody?.classes ?? []), scheme };
+    body.classList.remove(...classes);
+    if (classes.includes("uds-color-mode-dark")) body.classList.add("uds-color-mode-light");
+    if (scheme === "dark") body.setAttribute("data-color-scheme", "light");
   }
 
   /* ------------------------------------------------------------------------
@@ -224,6 +262,7 @@
     if (look.colors !== "yahoo") {
       check(PARTS.header.label, document.querySelector(HEADER_PIECES) ? partStatus("header") : "missing");
     }
+    if (wantsLight()) check("Light theme", detectTheme() === "light" ? "ok" : "missing");
     if (look.classicFont) checkPart("left-rail");
     if (look.colors === "basic" || look.colors === "classic") checkPart("toolbar");
 
@@ -289,7 +328,10 @@
       }
     }
 
-    if (containers.size) markParts();
+    if (containers.size) {
+      markParts();
+      syncLightTheme();
+    }
 
     // Changes around rows (list mounted, revealed, or re-themed).
     for (const el of containers) {
@@ -342,8 +384,10 @@
   function apply() {
     applyRootAttributes();
     if (!settings.enabled || !needsRowStates()) clearRowStates();
+    syncLightTheme();
     if (!settings.enabled) return stopObserver();
     startObserver();
+    scheduleThemeSync();
     markParts();
     trackRows(document.querySelectorAll(ROW));
   }

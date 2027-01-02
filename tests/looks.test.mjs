@@ -7,7 +7,7 @@ import { launch, poll } from "./browser.mjs";
 import { COLORS, DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, ROOT, setup } from "./inbox.mjs";
 
 const PART_IDS = { "right-rail": "rail", "left-rail": "novation-left-rail", header: "norrin-ybar-header",
-  panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
+  page: "mail-app-component-container",  panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
 // The same page after Yahoo renames every main marker the extension relies on.
 const RENAMED = Object.values(PARTS).reduce((html, { selectors: [main] }) => {
   const [, value] = main.match(/"([^"]+)"/);
@@ -130,6 +130,56 @@ describe("looks", () => {
     await t.setSettings({ look: "custom", classicColors: true });
     await t.worker.eval("migrateLegacySettings()");
     assert.deepEqual(await t.getSettings(), { look: "custom", colors: "2017" });
+  });
+});
+
+describe("original light colors", () => {
+  const DARK = FIXTURE.replace(
+    '<body data-color-scheme="light">',
+    '<body class="uds-scope dark uds-color-mode-dark" data-color-scheme="dark">'
+  );
+  const body = () => t.mail.eval(`document.body.className + " " + document.body.dataset.colorScheme`);
+  const dark = "dark uds-color-mode-dark dark";
+  const expectBody = (words) =>
+    poll(async () => (await body()) === words, `body to be "${words}"`);
+
+  it("shows old looks in Yahoo's light theme and puts dark back afterwards", async () => {
+    await t.setSettings({ look: "before" });
+    await t.openMail(DARK);
+    await expectBody("uds-scope uds-color-mode-light light");
+    await poll(async () => (await t.rootAttr("data-ymc-theme")) === "light", "light palette");
+    assert.equal(await t.css("mail-app-component-container", "background-color"), "rgb(227, 231, 238)");
+
+    await t.setSettings({ look: "modern" });
+    await expectBody(`uds-scope ${dark}`);
+    await poll(async () => (await t.rootAttr("data-ymc-theme")) === "dark", "dark palette");
+  });
+
+  it("stays dark when the switch is off, in Modern, or when paused", async () => {
+    for (const patch of [{ look: "basic", lightLooks: false }, { look: "modern" }, { look: "basic", enabled: false }]) {
+      await t.setSettings({ ...DEFAULTS, ...patch });
+      await t.openMail(DARK);
+      await t.settle();
+      assert.equal(await body(), `uds-scope ${dark}`, JSON.stringify(patch));
+    }
+  });
+
+  it("holds if Yahoo sets dark again, but gives up rather than fight forever", async () => {
+    await t.setSettings({ look: "classic" });
+    await t.openMail(DARK);
+    await expectBody("uds-scope uds-color-mode-light light");
+    await t.mail.eval(`document.body.classList.add("dark")`);
+    await expectBody("uds-scope uds-color-mode-light light");
+    const switches = await t.mail.eval(async () => {
+      let count = 0;
+      for (let i = 0; i < 40; i++) {
+        document.body.classList.add("dark");
+        await new Promise((r) => setTimeout(r, 5));
+        if (!document.body.classList.contains("dark")) count++;
+      }
+      return count;
+    });
+    assert.ok(switches <= 10, `switched ${switches} times`);
   });
 });
 

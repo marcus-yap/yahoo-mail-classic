@@ -174,6 +174,45 @@ describe("popup", () => {
     assert.equal(await t.popup.eval(`document.getElementById("rightMarginVal").textContent`), "30px");
   });
 
+  it("never puts an older value back while the slider is moving", async () => {
+    const shown = await t.popup.eval(async () => {
+      const slider = document.getElementById("rightMarginPx");
+      const output = document.getElementById("rightMarginVal");
+      const area = chrome.storage.local;
+      const realGet = area.get.bind(area);
+
+      // Hold the refresh's storage read, so the slider moves while it is pending.
+      let started, release;
+      const reading = new Promise((r) => (started = r));
+      const held = new Promise((r) => (release = r));
+      area.get = async (keys) => {
+        const values = await realGet(keys);
+        started();
+        await held;
+        return values;
+      };
+      const texts = [];
+      const watcher = new MutationObserver(() => texts.push(output.textContent));
+      try {
+        await area.set({ hideClutter: false });
+        await reading;
+        watcher.observe(output, { childList: true, characterData: true, subtree: true });
+        slider.value = "30";
+        slider.dispatchEvent(new Event("input", { bubbles: true }));
+        release();
+        await realGet(null); // Lets the held refresh finish first.
+        await realGet(null);
+      } finally {
+        watcher.disconnect();
+        area.get = realGet;
+      }
+      return { texts, value: slider.value };
+    });
+    assert.ok(shown.texts.length > 0);
+    assert.deepEqual(new Set(shown.texts), new Set(["30px"]));
+    assert.equal(shown.value, "30");
+  });
+
   it("takes paused controls out of the keyboard tab order", async () => {
     await t.setSettings({ enabled: false });
     await t.settle();

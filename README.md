@@ -39,6 +39,8 @@ Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/sho
 | **Classic** | Original design, as of 2001 | Powder-blue sidebar and tab bar, blue underlined subjects |
 | **Basic** | Basic Mail, as of 2013 | White page, one solid purple bar, plain rows |
 
+Old looks appear in their original light colors even if Yahoo is set to dark. To keep them dark, turn off **Original light colors** in the popup.
+
 **Custom** lets you mix the pieces:
 
 - **Square panels:** removes rounded corners from the main panel, list, and sidebar buttons.

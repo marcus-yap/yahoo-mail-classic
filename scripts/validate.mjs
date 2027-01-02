@@ -156,7 +156,7 @@ for (const [theme, selector, surface] of [
   const pairs = ["unread", "read"].flatMap((state) =>
     [`${state}-bg`, `${state}-bg-hover`, "selected-bg"].map((bg) => ["link", bg])
   );
-  for (const area of ["header", "bar"]) {
+  for (const area of ["header", "bar", "side"]) {
     if (palette[`${area}-bg`]?.startsWith("#")) pairs.push([`${area}-fg`, `${area}-bg`]);
   }
   for (const [fg, bg] of pairs) {

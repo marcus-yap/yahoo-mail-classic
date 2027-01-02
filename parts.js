@@ -34,6 +34,13 @@
         "header:has(#ybar)",
       ],
     },
+    page: {
+      label: "Page background",
+      selectors: [
+        'div:has(> [data-test-id="novation-left-rail"])',
+        "#mail-app-component-container",
+      ],
+    },
     panel: {
       label: "Main panel",
       selectors: [

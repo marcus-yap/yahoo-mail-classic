@@ -72,7 +72,7 @@ h1 {
 }
 
 .controls {
-  padding: 6px 14px 8px;
+  padding: 4px 14px 4px;
 }
 
 .controls[inert],
@@ -248,8 +248,26 @@ input[type="range"] {
   outline-offset: 2px;
 }
 
+.light-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.light-row[hidden] {
+  display: none;
+}
+
+.light-row input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 details {
-  margin-top: 6px;
+  margin-top: 2px;
   font-size: 12px;
 }
 
@@ -298,7 +316,7 @@ details input {
 
 .health {
   margin: 0;
-  padding: 7px 14px;
+  padding: 5px 14px;
   border-top: 1px solid var(--border);
   font-size: 11px;
   line-height: 1.4;
@@ -357,6 +375,7 @@ kbd {
 .reset-btn:focus-visible,
 summary:focus-visible,
 details input:focus-visible,
+.light-row input:focus-visible,
 select:focus-visible,
 input[type="range"]:focus-visible {
   outline: 2px solid var(--accent-text);

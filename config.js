@@ -11,6 +11,8 @@
 
     // A named preset from LOOKS, or "custom" to use the switches below.
     look: "modern",
+    // Show old looks in their original light colors even if Yahoo is set to dark.
+    lightLooks: true,
     squarePanels: false,
     rowDividers: false,
     hideAvatars: false,

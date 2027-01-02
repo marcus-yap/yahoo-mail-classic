@@ -2,6 +2,16 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.5.0] - 2027-01-02
+
+### Added
+- **Original light colors**: old looks now appear in their original light colors even when Yahoo is set to dark. It uses Yahoo's own light theme, affects only this view, and doesn't change the Yahoo setting. On by default, with a switch in the popup.
+- Page backgrounds for each look: light gray for Before redesign, white for Classic and Basic.
+
+### Fixed
+- The popup's margin slider can no longer jump back to an older value while being dragged.
+- Sidebar labels in Classic now have enough contrast against the blue background.
+
 ## [2.4.1] - 2027-01-02
 
 ### Fixed

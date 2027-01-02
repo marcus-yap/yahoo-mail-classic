@@ -56,6 +56,7 @@ html[data-ymc-colors="2017"] {
   --ymc-header-fg: #ffffff;
   --ymc-logo-filter: brightness(0) invert(1);
   --ymc-compose-bg: #0f69ff;
+  --ymc-page-bg: #e3e7ee;
 
   --ymc-unread-bg: #eaf3ff;
   --ymc-unread-bg-hover: #dcebff;
@@ -93,6 +94,8 @@ html[data-ymc-colors="classic"] {
   --ymc-logo-filter: none;
   --ymc-compose-bg: #2b5797;
   --ymc-side-bg: #a9c5e2;
+  --ymc-side-fg: #14263c;
+  --ymc-page-bg: #ffffff;
   --ymc-bar-bg: #c9dcef;
   --ymc-bar-fg: #1d2228;
 
@@ -116,6 +119,7 @@ html[data-ymc-theme="dark"][data-ymc-colors="classic"] {
   --ymc-logo-filter: brightness(0) invert(1);
   --ymc-compose-bg: #2b5797;
   --ymc-side-bg: #1d3048;
+  --ymc-side-fg: #ffffff;
   --ymc-bar-bg: #24405f;
   --ymc-bar-fg: #ffffff;
 
@@ -140,6 +144,8 @@ html[data-ymc-colors="basic"] {
   --ymc-logo-filter: none;
   --ymc-compose-bg: #5b3396;
   --ymc-side-bg: #f3f3f3;
+  --ymc-side-fg: #333333;
+  --ymc-page-bg: #ffffff;
   --ymc-bar-bg: #5b3396;
   --ymc-bar-fg: #ffffff;
 
@@ -163,6 +169,7 @@ html[data-ymc-theme="dark"][data-ymc-colors="basic"] {
   --ymc-logo-filter: brightness(0) invert(1);
   --ymc-compose-bg: #5b3396;
   --ymc-side-bg: #222222;
+  --ymc-side-fg: #ffffff;
   --ymc-bar-bg: #5b3396;
   --ymc-bar-fg: #ffffff;
 
@@ -397,6 +404,22 @@ html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yaho
 html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
   [data-ymc-part="left-rail"] {
   background-color: var(--ymc-side-bg) !important;
+}
+
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="left-rail"]
+  :is(button, a):not([data-test-id*="compose" i], [data-test-id*="compose" i] *),
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="left-rail"]
+  :is(button, a):not([data-test-id*="compose" i])
+  :is(div, span) {
+  color: var(--ymc-side-fg) !important;
+}
+
+/* Page background: light theme only, since Yahoo's dark one already suits the dark palettes */
+html[data-ymc-theme="light"]:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+  [data-ymc-part="page"] {
+  background-color: var(--ymc-page-bg) !important;
 }
 
 /* Only while it shows the inbox tabs: action buttons and menus keep Yahoo's colors */

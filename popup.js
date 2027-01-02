@@ -11,14 +11,27 @@
   const marginOutput = byId("rightMarginVal");
   const resetBtn = byId("resetBtn");
 
+  // Bumped by every refresh and every user change, so that a refresh still
+  // waiting on storage can't put an older value back on screen.
+  let latestRender = 0;
+  let latestHealth = 0;
+
+  function save(patch) {
+    latestRender++;
+    return YMC.save(patch);
+  }
+
   async function render() {
+    const current = ++latestRender;
     const settings = await YMC.load();
+    if (current !== latestRender) return;
     for (const input of toggles) input.checked = settings[input.id];
     const look = YMC.resolveLook(settings);
     for (const input of lookSwitches) {
       if (input.type === "checkbox") input.checked = look[input.id];
       else input.value = look[input.id];
     }
+    byId("lightRow").hidden = look.colors === "yahoo";
     const wantsOneLineRows = settings.look === "classic" || settings.look === "basic";
     byId("rowTip").hidden = !wantsOneLineRows;
     byId("tip").hidden = wantsOneLineRows;
@@ -49,10 +62,12 @@
 
   /** Ask the mail page in front which parts of Yahoo's layout it can find. */
   async function renderHealth() {
+    const current = ++latestHealth;
     const box = byId("health");
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const health = tab && (await chrome.tabs.sendMessage(tab.id, { type: "ymc-health" }).catch(() => null));
     const { enabled } = await YMC.load();
+    if (current !== latestHealth) return;
     if (!health) {
       // Not Yahoo Mail, or a page opened before the extension was (re)loaded.
       box.classList.remove("problem");
@@ -94,13 +109,13 @@
   }
 
   for (const input of toggles) {
-    input.addEventListener("change", () => YMC.save({ [input.id]: input.checked }));
+    input.addEventListener("change", () => save({ [input.id]: input.checked }));
   }
 
   for (const radio of lookRadios) {
     radio.addEventListener("change", () => {
       if (radio.value === "custom") byId("lookDetails").open = true;
-      YMC.save({ look: radio.value });
+      save({ look: radio.value });
     });
   }
 
@@ -108,20 +123,20 @@
   for (const input of lookSwitches) {
     input.addEventListener("change", () => {
       const switches = Object.fromEntries(lookSwitches.map((el) => [el.id, el.type === "checkbox" ? el.checked : el.value]));
-      YMC.save({ look: "custom", ...switches });
+      save({ look: "custom", ...switches });
     });
   }
 
   marginInput.addEventListener("input", () => {
     marginOutput.textContent = `${marginInput.value}px`;
-    YMC.save({ rightMarginPx: Number(marginInput.value) });
+    save({ rightMarginPx: Number(marginInput.value) });
   });
 
   byId("reloadBtn").addEventListener("click", () => chrome.runtime.reload());
 
   let resetTimer = 0;
   resetBtn.addEventListener("click", async () => {
-    await YMC.save({ ...YMC.DEFAULTS });
+    await save({ ...YMC.DEFAULTS });
     resetBtn.textContent = "Reset ✓";
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
