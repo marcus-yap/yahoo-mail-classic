@@ -10,9 +10,9 @@ Copy these into the Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-on
 
 ## Name
 
-Yahoo Mail Classic Look
+Classic Look for Yahoo Mail
 
-If a store or Yahoo objects to the name, use **Classic Look for Yahoo Mail** or **Classic Inbox Look**. Change `name` in `manifest.json` and the heading in `popup.html`.
+If a store or Yahoo objects to the name, use **Classic Inbox Look**. Change `name` in `manifest.json` and the heading in `popup.html`.
 
 ## Short description
 

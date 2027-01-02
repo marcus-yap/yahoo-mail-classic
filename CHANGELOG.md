@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **Yahoo Mail Classic Look** are documented in this file.
+All notable changes to **Classic Look for Yahoo Mail** are documented in this file.
 
 ## [1.0.0] - 2027-01-03
 

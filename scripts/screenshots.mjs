@@ -79,7 +79,7 @@ await slide("4-dark.png", 1280, 800, SHOT,
 const icon = `data:image/png;base64,${fs.readFileSync(path.join(OUT, "../icons/icon128.png")).toString("base64")}`;
 await slide("promo-440x280.png", 440, 280, `body { width: 440px; height: 280px; padding: 40px 34px; background: linear-gradient(135deg, #3b3fc4, #5a1fc0) }
   img { width: 64px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3) } h1 { margin-top: 20px; font-size: 27px } p { margin-top: 6px; font-size: 16px; opacity: 0.92 }`,
-  `<img src="${icon}"><h1>Yahoo Mail Classic Look</h1><p>One-line inbox. Clear unread. All your folders.</p>`);
+  `<img src="${icon}"><h1>Classic Look for Yahoo Mail</h1><p>One-line inbox. Clear unread. All your folders.</p>`);
 await slide("logo-300x300.png", 300, 300, `body { width: 300px; height: 300px; background: linear-gradient(160deg, #6c1ee6, #4b0cb0) }
   div { position: absolute; left: 50px; right: 50px; height: 16px; border-radius: 4px; background: #94a3b8 } section { position: absolute; inset: 50px 40px; border-radius: 18px; background: #fff }
   .bar { top: 78px; left: 72px; right: 62px; height: 26px; background: #1b1030 } .dot { top: 78px; left: 50px; width: 12px; right: auto; height: 42px; border-radius: 0; margin-top: -8px; background: #6001d2 }

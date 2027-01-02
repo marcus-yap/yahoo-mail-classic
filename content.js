@@ -1,5 +1,5 @@
 /*
- * Yahoo Mail Classic Look — Content Script
+ * Classic Look for Yahoo Mail — Content Script
  *
  * Mirrors settings onto <html> as data-ymc-* attributes, labels the parts of the
  * page listed in parts.js and the pieces of each message row, and tells unread

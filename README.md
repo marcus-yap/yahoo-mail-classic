@@ -1,6 +1,6 @@
 <div align="center">
   <img src="icons/icon128.png" alt="" width="72" height="72" />
-  <h1>Yahoo Mail Classic Look</h1>
+  <h1>Classic Look for Yahoo Mail</h1>
   <p>The one-line inbox, clear unread mail, and full folder list you miss, in the new Yahoo Mail.</p>
   <p>
     <a href="https://github.com/marcus-yap/yahoo-mail-classic/actions/workflows/ci.yml"><img src="https://github.com/marcus-yap/yahoo-mail-classic/actions/workflows/ci.yml/badge.svg" alt="Tests" /></a>

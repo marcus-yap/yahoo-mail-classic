@@ -18,7 +18,7 @@ async function syncBadge() {
     chrome.action.setBadgeBackgroundColor({ color: "#64748b" }),
     chrome.action.setBadgeTextColor({ color: "#ffffff" }),
     chrome.action.setTitle({
-      title: `Yahoo Mail Classic Look${enabled ? "" : " (paused)"}`,
+      title: `Classic Look for Yahoo Mail${enabled ? "" : " (paused)"}`,
     }),
   ]);
 }

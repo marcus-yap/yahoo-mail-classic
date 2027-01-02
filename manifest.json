@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Yahoo Mail Classic Look",
+  "name": "Classic Look for Yahoo Mail",
   "short_name": "Classic Look",
   "version": "1.0.0",
   "minimum_chrome_version": "128",
@@ -13,7 +13,7 @@
     "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'"
   },
   "action": {
-    "default_title": "Yahoo Mail Classic Look",
+    "default_title": "Classic Look for Yahoo Mail",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

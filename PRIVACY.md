@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Yahoo Mail Classic Look** · Last updated 2 January 2027
+**Classic Look for Yahoo Mail** · Last updated 3 January 2027
 
 **The extension does not collect, store, or send any personal data.** It has no servers, analytics, or accounts.
 
