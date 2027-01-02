@@ -11,6 +11,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+const REPLY_TIMEOUT_MS = 20_000;
+
 const CANDIDATES = {
   win32: [
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -65,6 +67,10 @@ export async function launch(extensionDir) {
     stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
   });
 
+  // Never outlive the test process, even if a test or its setup crashes.
+  const kill = () => child.kill();
+  process.once("exit", kill);
+
   const pending = new Map();
   const listeners = new Set();
   let nextId = 1;
@@ -86,7 +92,9 @@ export async function launch(extensionDir) {
       const msg = JSON.parse(buffer.slice(0, end));
       buffer = buffer.slice(end + 1);
       if (msg.id) {
-        const { resolve, reject, method } = pending.get(msg.id);
+        const request = pending.get(msg.id);
+        if (!request) continue; // Already timed out.
+        const { resolve, reject, method } = request;
         pending.delete(msg.id);
         if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
         else resolve(msg.result);
@@ -99,7 +107,15 @@ export async function launch(extensionDir) {
   function send(method, params = {}, sessionId) {
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject, method });
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`${method}: no reply from the browser in ${REPLY_TIMEOUT_MS / 1000}s`));
+      }, REPLY_TIMEOUT_MS);
+      const settle = (fn) => (value) => {
+        clearTimeout(timer);
+        fn(value);
+      };
+      pending.set(id, { resolve: settle(resolve), reject: settle(reject), method });
       child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
     });
   }
@@ -174,9 +190,12 @@ export async function launch(extensionDir) {
   }
 
   async function close() {
-    const exited = new Promise((r) => child.once("exit", r));
-    await send("Browser.close").catch(() => {});
-    await exited;
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((r) => child.once("exit", r));
+      await send("Browser.close").catch(kill);
+      await exited;
+    }
+    process.off("exit", kill);
     fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 

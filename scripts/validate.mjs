@@ -56,12 +56,15 @@ console.log(`OK manifest.json (${manifest.name} v${manifest.version}, ${referenc
 // 2. Validate JS syntax with node --check
 const jsFiles = [
   "config.js",
+  "parts.js",
   "content.js",
   "background.js",
   "popup.js",
   "scripts/validate.mjs",
   "tests/browser.mjs",
+  "tests/inbox.mjs",
   "tests/extension.test.mjs",
+  "tests/looks.test.mjs",
 ];
 
 for (const rel of jsFiles) {
@@ -87,7 +90,7 @@ for (const rel of ["classic-ui.css", "popup.css"]) {
         !selectorUnquoted.includes("."),
         `Unexpected class selector in classic-ui.css: ${selector.trim()}`
       );
-      if (selector.includes("message-list-item")) {
+      if (/data-ymc-part="row"\]$/.test(selector.trim()) || selector.includes("message-list-item")) {
         assert(
           !/(?<![a-z-])height\s*:/i.test(body),
           `classic-ui.css must not override height on virtualized message-list-item: ${selector.trim()}`
@@ -100,12 +103,14 @@ console.log("OK CSS validation (balanced braces, 0 class selectors in classic-ui
 
 // 4. Verify row text meets WCAG AA on every row background it can appear on
 const AA_TEXT = 4.5;
-// Dark read rows are translucent, so test them over a typical dark inbox surface.
-const DARK_SURFACE = [29, 29, 33];
+// Yahoo's own dark list background, which shows through translucent read rows.
+const DARK_SURFACE = [50, 50, 50];
 
 function readPalette(selector) {
   const css = stripCssComments(readText("classic-ui.css"));
-  const block = css.slice(css.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)[1];
+  const start = css.search(new RegExp(`^${selector.replace(/[[\]"]/g, "\\$&")} \\{`, "m"));
+  assert(start !== -1, `Palette not found: ${selector}`);
+  const block = css.slice(start).match(/\{([^}]*)\}/)[1];
   return Object.fromEntries(
     [...block.matchAll(/--ymc-([a-z-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value])
   );
@@ -138,6 +143,8 @@ let lowest = Infinity;
 for (const [theme, selector, surface] of [
   ["light", ":root", [255, 255, 255]],
   ["dark", 'html[data-ymc-theme="dark"]', DARK_SURFACE],
+  ["classic light", 'html[data-ymc-classic-colors="true"]', [255, 255, 255]],
+  ["classic dark", 'html[data-ymc-theme="dark"][data-ymc-classic-colors="true"]', DARK_SURFACE],
 ]) {
   const palette = readPalette(selector);
   for (const state of ["unread", "read"]) {
@@ -154,7 +161,9 @@ console.log(`OK row contrast (lowest ${lowest.toFixed(2)}:1, WCAG AA needs ${AA_
 
 // 5. Verify config.js defaults match popup.html controls
 const sandbox = vm.createContext({});
-vm.runInContext(readText("config.js"), sandbox, { filename: "config.js" });
+for (const file of ["config.js", "parts.js"]) {
+  vm.runInContext(readText(file), sandbox, { filename: file });
+}
 const defaults = sandbox.YMC?.DEFAULTS;
 assert(defaults && typeof defaults === "object", "YMC.DEFAULTS missing from config.js");
 
@@ -166,3 +175,25 @@ for (const id of requiredIds) {
   assert(popupHtml.includes(`id="${id}"`), `Missing id="${id}" in popup.html`);
 }
 console.log(`OK popup.html bindings (${requiredIds.size} ids verified)`);
+
+// 6. Verify the stylesheet, parts registry, and content script agree
+const uiCss = stripCssComments(readText("classic-ui.css"));
+const parts = Object.entries(sandbox.YMC_PARTS);
+const styledParts = new Set([...uiCss.matchAll(/data-ymc-part="([^"]+)"/g)].map(([, name]) => name));
+for (const name of styledParts) {
+  assert(name in sandbox.YMC_PARTS, `classic-ui.css styles unknown part "${name}"`);
+}
+for (const [name, { label, selectors }] of parts) {
+  assert(styledParts.has(name), `Part "${name}" is never styled`);
+  assert(label && selectors.length >= 2, `Part "${name}" needs a label and at least one backup selector`);
+  for (const selector of selectors) {
+    assert(!/\.[a-z_]/i.test(selector.replace(/"[^"]*"/g, '""')), `Class selector in parts.js: ${selector}`);
+  }
+}
+for (const key of sandbox.YMC.LOOK_KEYS) {
+  const attr = `data-ymc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="true"`;
+  assert(uiCss.includes(attr), `Look switch "${key}" has no rule gated on ${attr}`);
+}
+const avatar = readText("content.js").match(/const AVATAR = '(.+)';/)?.[1];
+assert(avatar && uiCss.includes(avatar), "AVATAR in content.js does not match classic-ui.css");
+console.log(`OK page parts (${parts.length} parts with backups, ${sandbox.YMC.LOOK_KEYS.length} look switches)`);

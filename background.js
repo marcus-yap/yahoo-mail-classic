@@ -1,7 +1,16 @@
 importScripts("config.js");
 
-// Settings removed in v2.1.0; cleaned out of storage on update.
-const LEGACY_KEYS = ["classicFlatStyle", "hideAvatars", "compactChrome"];
+// v2.0.0 switches that were dropped in v2.1.0 and returned as looks in v2.3.0.
+const LEGACY_KEYS = ["classicFlatStyle", "compactChrome"];
+
+/** Carry the v2.0.0 flat list over to the equivalent custom look. */
+async function migrateLegacySettings() {
+  const { classicFlatStyle, look } = await chrome.storage.local.get(["classicFlatStyle", "look"]);
+  if (classicFlatStyle === true && look === undefined) {
+    await YMC.save({ look: "custom", squarePanels: true, rowDividers: true });
+  }
+  await chrome.storage.local.remove(LEGACY_KEYS);
+}
 
 async function syncBadge() {
   const { enabled } = await YMC.load();
@@ -21,7 +30,7 @@ async function toggleEnabled() {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  await chrome.storage.local.remove(LEGACY_KEYS);
+  await migrateLegacySettings();
   await syncBadge();
 });
 

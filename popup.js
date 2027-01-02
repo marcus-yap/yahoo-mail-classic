@@ -3,8 +3,10 @@
 
   const byId = (id) => document.getElementById(id);
   const toggles = Object.keys(YMC.DEFAULTS)
-    .filter((key) => typeof YMC.DEFAULTS[key] === "boolean")
+    .filter((key) => typeof YMC.DEFAULTS[key] === "boolean" && !YMC.LOOK_KEYS.includes(key))
     .map(byId);
+  const lookSwitches = YMC.LOOK_KEYS.map(byId);
+  const lookRadios = Array.from(document.querySelectorAll('input[name="look"]'));
   const marginInput = byId("rightMarginPx");
   const marginOutput = byId("rightMarginVal");
   const resetBtn = byId("resetBtn");
@@ -12,6 +14,9 @@
   async function render() {
     const settings = await YMC.load();
     for (const input of toggles) input.checked = settings[input.id];
+    const look = YMC.resolveLook(settings);
+    for (const input of lookSwitches) input.checked = look[input.id];
+    for (const radio of lookRadios) radio.checked = radio.value === settings.look;
     marginInput.value = String(settings.rightMarginPx);
     marginOutput.textContent = `${settings.rightMarginPx}px`;
 
@@ -21,11 +26,34 @@
     byId("status").textContent = settings.enabled ? "Active" : "Paused";
   }
 
+  /** Ask the mail page in front which parts of Yahoo's layout it can find. */
+  async function renderHealth() {
+    const box = byId("health");
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const health = tab && (await chrome.tabs.sendMessage(tab.id, { type: "ymc-health" }).catch(() => null));
+    const { enabled } = await YMC.load();
+    box.hidden = !enabled || !health?.onMailPage || health.checks.length === 0;
+    if (box.hidden) return;
+
+    const labels = (status) =>
+      health.checks.filter((c) => c.status === status).map((c) => c.label.toLowerCase()).join(", ");
+    const missing = labels("missing");
+    const backup = labels("backup");
+    box.classList.toggle("problem", Boolean(missing));
+    box.textContent = missing
+      ? `Page check: can't find ${missing}. Yahoo may have changed its layout.`
+      : backup
+        ? `Page check: working, using a backup for ${backup}.`
+        : "Page check: everything found.";
+  }
+
   async function init() {
     marginInput.max = String(YMC.MAX_MARGIN_PX);
     byId("versionText").textContent = `v${chrome.runtime.getManifest().version}`;
 
     await render();
+    byId("lookDetails").open = lookRadios.some((r) => r.checked && r.value === "custom");
+    renderHealth();
     // Enable transitions only after the saved state is on screen.
     requestAnimationFrame(() => document.body.classList.add("ready"));
 
@@ -39,6 +67,21 @@
 
   for (const input of toggles) {
     input.addEventListener("change", () => YMC.save({ [input.id]: input.checked }));
+  }
+
+  for (const radio of lookRadios) {
+    radio.addEventListener("change", () => {
+      if (radio.value === "custom") byId("lookDetails").open = true;
+      YMC.save({ look: radio.value });
+    });
+  }
+
+  // Changing one element of a preset starts a custom look from that preset.
+  for (const input of lookSwitches) {
+    input.addEventListener("change", () => {
+      const switches = Object.fromEntries(lookSwitches.map((el) => [el.id, el.checked]));
+      YMC.save({ look: "custom", ...switches });
+    });
   }
 
   marginInput.addEventListener("input", () => {
@@ -57,7 +100,9 @@
   });
 
   chrome.storage.onChanged.addListener((_changes, areaName) => {
-    if (areaName === "local") render();
+    if (areaName !== "local") return;
+    render();
+    renderHealth();
   });
 
   init();

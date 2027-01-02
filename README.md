@@ -26,18 +26,33 @@ All options toggle live from the toolbar popup (no page reload required):
 | **Hide right rail** | On | Collapses `novation-right-rail` into a transparent edge spacer. Toggle off anytime for Yahoo's Settings, Calendar, or Contacts icons. |
 | **Right margin slider** | `16px` | Adjusts the right-edge breathing room live from `0px` to `48px`. |
 | **High-contrast unread** | On | Tints unread rows with a left accent bar and bold sender/subject/date, dims read rows, and adapts automatically to **Light** and **Dark** mode. |
+| **Look** | Modern | **Modern** keeps today's Yahoo. **Before redesign** brings back the feel of the 2017–2024 design. **Custom** lets you pick each element. |
 | **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers, Yahoo Scout / TLDR AI cards, and Mail Plus upsells. Never touches the contents of an email. |
 
 Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/shortcuts`.
 
+### Looks
+
+**Before redesign** turns on all five of these. **Custom** lets you mix them:
+
+- **Square panels:** removes rounded corners from the main panel, list, and sidebar buttons.
+- **Lines between messages:** clearer dividers in the message list.
+- **Checkboxes instead of avatars:** always-visible checkboxes in place of sender pictures.
+- **Classic purple and blue:** purple top bar, blue Compose button, and blue unread markers.
+- **Classic font:** Helvetica or Arial in the list and menus. Emails keep their own fonts.
+
+Looks restyle the current page, so they can't bring back features Yahoo removed or change row heights, which Yahoo sets itself.
+
 ## Privacy
 
-The extension requests only the `storage` permission and runs only on `mail.yahoo.com`. It makes no network requests, collects nothing, and keeps your settings on your device.
+The extension requests only the `storage` permission and runs only on `mail.yahoo.com`. The popup's page check looks only at page structure. The extension makes no network requests, collects nothing, and keeps your settings on your device.
 
 ## Why It Survives Yahoo Mail Updates
 
 - **Zero obfuscated class selectors (CI-enforced):** `classic-ui.css` never targets Yahoo's rotating Atomic CSS class hashes. `scripts/validate.mjs` fails CI if a class selector is ever added.
-- **Multi-signal unread & theme detection:** `content.js` classifies rows via `data-test-read` → computed visibility of `[data-test-id="unread-indicator"]` → WAI-ARIA status text → native computed `fontWeight`, and detects light/dark mode from the rendered inbox surface luminance.
+- **Backups for every page part:** `parts.js` lists several independent ways to find each part. If Yahoo renames one, the next takes over, and if all fail you simply see Yahoo's own design.
+- **Tells you when something breaks:** The popup's page check names any part it can't find.
+- **Multi-signal unread & theme detection:** `content.js` classifies rows via `data-test-read` → Yahoo's unread status element → the painted dot in `[data-test-id="unread-indicator"]` → WAI-ARIA status text → native computed `fontWeight`, and detects light/dark mode from the rendered inbox surface luminance.
 - **Safe for React & virtualized scroll:** Elements are hidden via CSS rather than removed from the DOM, and JS-managed `message-list-item` `height` values are never overridden.
 - **Cheap while you work:** Only rows touched by a page change are re-examined, so typing and scrolling don't trigger full-list scans.
 - **Readable by design (CI-enforced):** Row text meets WCAG AA contrast on every row background in both themes.
@@ -80,6 +95,7 @@ yahoo-mail-classic/
 ├── config.js                  # Shared settings: defaults, validation & storage
 ├── content.js                 # Theme & multi-signal unread/read classifier
 ├── manifest.json              # Manifest V3 configuration
+├── parts.js                   # Where to find each page part, with backups
 ├── popup.html / .css / .js    # Toolbar popup UI & live storage sync
 ├── CHANGELOG.md
 └── LICENSE

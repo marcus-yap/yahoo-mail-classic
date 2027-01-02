@@ -76,7 +76,26 @@
           <span class="slider"></span>
         </label>
       </div>
+
+      <fieldset id="look" class="look">
+        <legend class="row-title">Look</legend>
+        <div class="segments">
+          <label><input type="radio" name="look" value="modern" /><span>Modern</span></label>
+          <label><input type="radio" name="look" value="before" /><span>Before redesign</span></label>
+          <label><input type="radio" name="look" value="custom" /><span>Custom</span></label>
+        </div>
+        <details id="lookDetails">
+          <summary>Choose each element</summary>
+          <label><input type="checkbox" id="squarePanels" /> Square panels</label>
+          <label><input type="checkbox" id="rowDividers" /> Lines between messages</label>
+          <label><input type="checkbox" id="hideAvatars" /> Checkboxes instead of avatars</label>
+          <label><input type="checkbox" id="classicColors" /> Classic purple and blue</label>
+          <label><input type="checkbox" id="classicFont" /> Classic font</label>
+        </details>
+      </fieldset>
     </main>
+
+    <p id="health" class="health" role="status" hidden></p>
 
     <footer class="footer">
       <div class="tip">

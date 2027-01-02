@@ -1,68 +1,184 @@
 <!doctype html>
 <!--
-  Synthetic stand-in for the Yahoo Mail inbox. It reproduces only the semantic
-  hooks the extension relies on (data-test-id, ids, ARIA); all content is fake.
+  Synthetic stand-in for the Yahoo Mail inbox. The nesting, hooks (data-test-id,
+  ids, ARIA), sizes, and dark colors were copied from the live page's structure
+  on 2027-01-02; every name, subject, and message here is made up.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>Fixture inbox</title>
     <style>
-      body { margin: 0; font: 14px sans-serif; background: #fff; color: #222; }
-      html.dark-theme body { background: #1d1d21; color: #eee; }
-      .app { display: flex; height: 600px; }
-      main { flex: 1; }
-      .rail { width: 300px; background: #eee; padding: 10px; }
-      .row { display: flex; gap: 16px; align-items: center; height: 40px; }
-      .dot { width: 10px; height: 10px; }
-      .dot span { display: block; width: 8px; height: 8px; border-radius: 50%; }
-      .dot.on span { background: rgb(96, 1, 210); }
-      .dot.off span { visibility: hidden; }
-      .bold { font-weight: 700; }
+      :root { --page: #f4f4f7; --surface: #fff; --fg: #1d1d1f; --line: rgba(0, 0, 0, 0.08); --accent: #7d2eff; }
+      html.dark-theme { --page: #131313; --surface: #323232; --fg: #f0eff3; --line: rgba(255, 255, 255, 0.08); --accent: #b080ff; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 400 13px system-ui; background: var(--page); color: var(--fg); }
+      button { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+      ul { list-style: none; margin: 0; padding: 0; }
+      #mail-app-component-container { display: grid; grid-template: 74px 1fr / 120px 1fr auto; gap: 16px 0; height: 800px; background: var(--page); }
+      header { position: absolute; inset: 0 0 auto; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+      .spacer { grid-column: 1 / -1; }
+      nav { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      nav button { width: 56px; height: 48px; border-radius: 20%; }
+      nav button.compose { height: 56px; border-radius: 1000px; background: var(--accent); color: #fff; }
+      .panel { overflow: hidden; border-radius: 16px; border: 1px solid var(--line); display: flex; flex-direction: column; }
+      .toolbar { height: 44px; background: var(--surface); border-radius: 16px 16px 0 0; }
+      main { flex: 1; display: flex; background: var(--surface); border-radius: 4px; overflow: auto; }
+      .list { width: 296px; }
+      .list ul { position: relative; height: 672px; }
+      .list li { position: absolute; width: 279px; height: 84px; }
+      .row { display: flex; gap: 6px; height: 84px; padding: 12px 10px 12px 8px; background: var(--surface); box-shadow: inset 0 -1px 0 0 var(--line); }
+      .lead { display: flex; flex: 0 0 48px; }
+      .text { flex: 1; min-width: 0; }
+      .line { display: flex; justify-content: space-between; }
+      .dot, .check, .avatar { width: 24px; height: 24px; }
+      .dot span { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      .dot span.off { visibility: hidden; }
+      .dot span.ghost { background: transparent; }
+      .check { display: none; }
+      .row:hover .check { display: flex; }
+      .row:hover .avatar { display: none; }
+      .strong { font-weight: 600; }
       .hidden { display: none; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+      section { width: 336px; }
     </style>
   </head>
-  <body>
-    <div class="app" data-test-id="mail-app-component">
-      <main role="main">
-        <div data-test-id="pencil-ad-1" id="ad">Ad</div>
-        <div id="taboola"><a href="https://api.taboola.com/x">Sponsored</a></div>
-        <div data-test-id="virtual-list-container" id="list">
-          <div class="row" id="attr-unread" data-test-id="message-list-item-1" data-test-read="false">
-            <span id="email-sender-1">Ada</span><span id="email-subject-1">Attr unread</span><span id="email-snippet-1">snippet</span>
+  <body data-color-scheme="light">
+    <div id="mail-app-container">
+      <div data-test-id="mail-app" id="app">
+        <div id="mail-app-component-container">
+          <div class="spacer">
+            <header data-test-id="novation-ybar-header" id="norrin-ybar-header">
+              <div id="ybar" role="banner"><a id="ybar-logo" href="#"><span>LOGO</span></a></div>
+              <div id="ybar-inserted-content"><button type="button" id="header-btn">Settings</button></div>
+            </header>
           </div>
-          <div class="row" id="attr-read" data-test-id="message-list-item-2" data-test-read="true">
-            <button role="checkbox" aria-checked="false">x</button>
-            <span id="email-sender-2">Ben</span><span id="email-subject-2">Attr read</span><span id="email-snippet-2">snippet</span>
+          <nav data-test-id="novation-left-rail" id="novation-left-rail">
+            <button type="button" class="compose" id="compose" data-test-id="left-rail-Compose-icon"><svg width="24" height="24"></svg></button>
+            <button type="button" data-test-id="left-rail-Inbox-icon">Inbox</button>
+          </nav>
+          <div class="panel" id="panel" data-test-id="novation-main-content">
+            <div class="toolbar" id="toolbar" data-test-id="message-list-toolbar">
+              <div role="navigation"><div id="inbox-category-tab-list" role="tablist">All</div></div>
+            </div>
+            <main data-test-id="mail-reader-container" id="mail-reader-container" role="main">
+              <div class="list" id="list" data-test-id="virtual-list-container"><div data-test-id="virtual-list"><ul role="list">
+              <li style="top: 0px">
+                <div class="row" id="attr-unread" data-test-id="message-list-item" role="link" tabindex="-1" data-test-read="false">
+                  <div class="lead">
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-1" class="">Ada</div><div id="email-date-1">Jan 1</div></div>
+                    <div><span class="sr" id="email-subject-snippet-1">Attr unread</span><div id="email-subject-1" class="">Attr unread</div><div id="email-snippet-1">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 84px">
+                <div class="row" id="attr-read" data-test-id="message-list-item" role="link" tabindex="-1" data-test-read="true">
+                  <div class="lead">
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-2" class="">Ben</div><div id="email-date-2">Jan 2</div></div>
+                    <div><span class="sr" id="email-subject-snippet-2">Attr read</span><div id="email-subject-2" class="">Attr read</div><div id="email-snippet-2">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 168px">
+                <div class="row" id="dot-unread" data-test-id="message-list-item" role="link" tabindex="-1" >
+                  <div class="lead">
+                    <div class="dot" data-test-id="unread-indicator"><button type="button"><span></span></button></div>
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-3" class="strong">Cy</div><div id="email-date-3">Jan 3</div></div>
+                    <div><span class="sr" id="email-subject-snippet-3">Dot unread</span><div id="email-subject-3" class="strong">Dot unread</div><div id="email-snippet-3">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 252px">
+                <div class="row" id="dot-read" data-test-id="message-list-item" role="link" tabindex="-1" >
+                  <div class="lead">
+                    <div class="dot" data-test-id="unread-indicator"><span class="off"></span></div>
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-4" class="">Di</div><div id="email-date-4">Jan 4</div></div>
+                    <div><span class="sr" id="email-subject-snippet-4">Dot read</span><div id="email-subject-4" class="">Dot read</div><div id="email-snippet-4">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 336px">
+                <div class="row" id="aria-unread" data-test-id="message-list-item" role="link" tabindex="-1" aria-labelledby="status-5 email-subject-5">
+                  <div class="lead">
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div><span class="sr" id="status-5">Unread</span>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-5" class="">Ed</div><div id="email-date-5">Jan 5</div></div>
+                    <div><span class="sr" id="email-subject-snippet-5">Aria unread</span><div id="email-subject-5" class="">Aria unread</div><div id="email-snippet-5">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 420px">
+                <div class="row" id="weight-unread" data-test-id="message-list-item" role="link" tabindex="-1" >
+                  <div class="lead">
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-6" class="strong">Flo</div><div id="email-date-6">Jan 6</div></div>
+                    <div><span class="sr" id="email-subject-snippet-6">Weight unread</span><div id="email-subject-6" class="strong">Weight unread</div><div id="email-snippet-6">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 504px">
+                <div class="row" id="weight-read" data-test-id="message-list-item" role="link" tabindex="-1" aria-label="Gus, How to clear unread mail">
+                  <div class="lead">
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-7" class="">Gus</div><div id="email-date-7">Jan 7</div></div>
+                    <div><span class="sr" id="email-subject-snippet-7">How to clear unread mail</span><div id="email-subject-7" class="">How to clear unread mail</div><div id="email-snippet-7">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              <li style="top: 588px">
+                <div class="row" id="status-unread" data-test-id="message-list-item" role="link" tabindex="-1" >
+                  <div class="lead">
+                    <div class="dot" data-test-id="unread-indicator"><button type="button"><span></span></button></div>
+                    <div class="check"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div>
+                    <div class="avatar"><div><div title="Sender" aria-hidden="true"><img alt="" width="24" height="24" /></div></div></div><span class="sr" id="unread-message-status-8">Unread</span>
+                  </div>
+                  <div class="text">
+                    <div class="line"><div id="email-sender-8" class="strong">Hal</div><div id="email-date-8">Jan 8</div></div>
+                    <div><span class="sr" id="email-subject-snippet-8">Status unread</span><div id="email-subject-8" class="strong">Status unread</div><div id="email-snippet-8">Preview text</div></div>
+                  </div>
+                </div>
+              </li>
+              </ul></div></div>
+              <div>
+                <div data-test-id="pencil-ad-1" id="ad">Ad</div>
+                <div id="taboola"><a href="https://api.taboola.com/x">Sponsored</a></div>
+                <div data-test-id="message-view-body-content">
+                  <div id="body-taboola"><a href="https://api.taboola.com/y">A link somebody emailed you</a></div>
+                  <div id="body-ad" aria-label="Advertisement">Newsletter block</div>
+                </div>
+              </div>
+            </main>
           </div>
-          <div class="row" id="dot-unread" data-test-id="message-list-item-3">
-            <div class="dot on" data-test-id="unread-indicator"><span></span></div>
-            <span id="email-sender-3">Cy</span><span id="email-subject-3">Dot unread</span>
-          </div>
-          <div class="row" id="dot-read" data-test-id="message-list-item-4">
-            <div class="dot off" data-test-id="unread-indicator"><span></span></div>
-            <span id="email-sender-4">Di</span><span id="email-subject-4">Dot read</span>
-          </div>
-          <div class="row" id="aria-unread" data-test-id="message-list-item-5" aria-labelledby="status-5 email-subject-5">
-            <span class="sr" id="status-5">Unread</span>
-            <span id="email-sender-5">Ed</span><span id="email-subject-5">Aria unread</span>
-          </div>
-          <div class="row" id="weight-unread" data-test-id="message-list-item-6">
-            <span id="email-sender-6">Flo</span><span class="bold" id="email-subject-6">Weight unread</span>
-          </div>
-          <div class="row" id="weight-read" data-test-id="message-list-item-7" aria-label="Gus, How to clear unread mail">
-            <span id="email-sender-7">Gus</span><span id="email-subject-7">How to clear unread mail</span>
-          </div>
+          <section data-test-id="novation-right-rail" id="rail">
+            <div id="rail-child"><div id="right-rail-container" role="complementary"><ul role="tablist"><li id="CalendarForwardLink" role="tab">Calendar</li></ul></div></div>
+          </section>
         </div>
-        <div data-test-id="message-view-body-content">
-          <div id="body-taboola"><a href="https://api.taboola.com/y">A link somebody emailed you</a></div>
-          <div id="body-ad" aria-label="Advertisement">Newsletter block</div>
-        </div>
-      </main>
-      <section class="rail" data-test-id="novation-right-rail" id="rail">
-        <div id="rail-child">Calendar</div>
-      </section>
+      </div>
     </div>
   </body>
 </html>

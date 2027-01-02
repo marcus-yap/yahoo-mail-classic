@@ -2,6 +2,23 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.3.0] - 2027-01-02
+
+### Added
+- **Look** setting: **Modern** (unchanged default), **Before redesign** (modeled on the 2017–2024 desktop design), and **Custom**, with five independent switches: square panels, lines between messages, checkboxes instead of avatars, classic purple and blue, and classic font.
+- Backup selectors for every part of the page the extension styles, kept in one file (`parts.js`), so one renamed Yahoo attribute no longer breaks a feature.
+- **Page check** in the popup that says when a part needed a backup selector or can't be found. It runs on the page and sends nothing anywhere.
+- Tests that rename every main marker at once and verify that all features keep working.
+
+### Fixed
+- Hovering a read row no longer risks marking it unread when Yahoo reveals its "mark as unread" button.
+- Dark-theme contrast is now checked against Yahoo's actual list background. Read-row previews fell below WCAG AA on hover.
+- Yahoo's hover actions now blend into highlighted rows.
+
+### Changed
+- The mock inbox used by the tests now mirrors the live page's structure, sizes, and dark colors.
+- Updating from v2.0.0 carries the old flat list over to an equivalent custom look.
+
 ## [2.2.0] - 2027-01-02
 
 ### Added

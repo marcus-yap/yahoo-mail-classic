@@ -1,17 +1,24 @@
 /*
  * Yahoo Mail Classic Enhancer — Content Script
  *
- * Mirrors settings onto <html> as data-ymc-* attributes (classic-ui.css does
- * the styling) and tags each message row as unread or read using semantic
- * attributes and computed styles — never obfuscated class names.
+ * Mirrors settings onto <html> as data-ymc-* attributes, marks the parts of the
+ * page listed in parts.js, and tags each message row as unread or read from
+ * semantic attributes and computed styles — never obfuscated class names.
+ * classic-ui.css does all the styling.
  */
 (function () {
   "use strict";
 
-  const ROW = '[data-test-id^="message-list-item"]';
+  const PARTS = YMC_PARTS;
+  const ROW = `:is(${PARTS.row.selectors.join(", ")})`;
+  const PART = "data-ymc-part";
   const STATE = "data-ymc-state";
   const PROBE = "data-ymc-probe";
   const THEME_INTERVAL_MS = 400;
+
+  // Kept in step with the selectors in classic-ui.css by scripts/validate.mjs.
+  const AVATAR = 'div:has(> [role="checkbox"]) + div:has(img, svg)';
+  const HEADER_PIECES = "#ybar-logo, #ybar-inserted-content";
 
   const root = document.documentElement;
   const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -23,11 +30,16 @@
     if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
 
+  const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
   function applyRootAttributes() {
     setAttr(root, "data-ymc-enabled", String(settings.enabled));
     setAttr(root, "data-ymc-hide-right-rail", String(settings.hideRightRail));
     setAttr(root, "data-ymc-unread-contrast", String(settings.unreadContrast));
     setAttr(root, "data-ymc-hide-clutter", String(settings.hideClutter));
+    for (const [key, on] of Object.entries(YMC.resolveLook(settings))) {
+      setAttr(root, `data-ymc-${kebab(key)}`, String(on));
+    }
     root.style.setProperty("--ymc-right-margin", `${settings.rightMarginPx}px`);
   }
 
@@ -89,15 +101,15 @@
     return rect.width > 0 && rect.height > 0;
   }
 
+  /**
+   * Hovering a read row makes Yahoo insert a visible but colorless "mark as
+   * unread" button here, so a dot only counts if something is painted.
+   */
   function hasVisibleUnreadDot(indicator) {
-    if (!isVisible(indicator)) return false;
-    const parts = indicator.querySelectorAll("span, button, svg, i, div");
-    if (parts.length === 0) return true;
-    return Array.from(parts).some(
+    return [indicator, ...indicator.querySelectorAll("*")].some(
       (el) =>
         isVisible(el) &&
-        (el.childElementCount === 0 ||
-          el.localName === "svg" ||
+        (el.localName === "svg" ||
           parseOpaqueRgb(getComputedStyle(el).backgroundColor) !== null)
     );
   }
@@ -118,6 +130,9 @@
     const readAttr = row.getAttribute("data-test-read");
     if (readAttr === "false") return "unread";
     if (readAttr === "true") return "read";
+
+    // Screen-reader status that Yahoo renders on unread rows only.
+    if (row.querySelector('[id^="unread-message-status"]')) return "unread";
 
     const indicator = row.querySelector('[data-test-id="unread-indicator"]');
     if (indicator) return hasVisibleUnreadDot(indicator) ? "unread" : "read";
@@ -162,6 +177,81 @@
   }
 
   /* ------------------------------------------------------------------------
+     Page parts: find each one by its main selector, else by a backup
+     ------------------------------------------------------------------------ */
+
+  const found = new Map();
+
+  function markParts() {
+    for (const [name, { selectors, many }] of Object.entries(PARTS)) {
+      if (many || found.get(name)?.isConnected) continue;
+      found.delete(name);
+      for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (!el) continue;
+        found.set(name, el);
+        setAttr(el, PART, name);
+        break;
+      }
+    }
+  }
+
+  function trackRows(rows) {
+    for (const row of rows) setAttr(row, PART, "row");
+    if (needsRowStates()) scheduleScan(rows);
+  }
+
+  const needsRowStates = () =>
+    settings.unreadContrast || YMC.resolveLook(settings).classicColors;
+
+  /* ------------------------------------------------------------------------
+     Health check: which parts the features in use can still find
+     ------------------------------------------------------------------------ */
+
+  function partStatus(name) {
+    const index = PARTS[name].selectors.findIndex((s) => document.querySelector(s));
+    return index === -1 ? "missing" : index === 0 ? "ok" : "backup";
+  }
+
+  function checkHealth() {
+    const look = YMC.resolveLook(settings);
+    const checks = [];
+    const check = (label, status) => checks.push({ label, status });
+    const checkPart = (name) => check(PARTS[name].label, partStatus(name));
+
+    if (settings.hideRightRail) checkPart("right-rail");
+    if (look.squarePanels) checkPart("panel");
+    if (look.classicColors) {
+      check(PARTS.header.label, document.querySelector(HEADER_PIECES) ? partStatus("header") : "missing");
+    }
+    if (look.classicFont) checkPart("left-rail");
+
+    // An empty folder has no rows to check; unlabeled subjects mean they moved.
+    const rows = Array.from(document.querySelectorAll(ROW));
+    const listHasItems = document.querySelector(
+      '[id^="email-subject-"], [data-test-id="virtual-list"] li'
+    );
+    if (rows.length || listHasItems) {
+      checkPart("row");
+      if (rows.length && needsRowStates()) {
+        const explicit = rows.some((row) => readExplicitState(row));
+        check("Unread status", explicit ? "ok" : rows.some(readWeightState) ? "backup" : "missing");
+      }
+      if (rows.length && look.hideAvatars) {
+        check("Sender avatars", rows.some((row) => row.querySelector(AVATAR)) ? "ok" : "missing");
+      }
+    }
+    return {
+      onMailPage: Boolean(rows.length || ["reader", "panel", "left-rail"].some((n) => partStatus(n) !== "missing")),
+      checks,
+    };
+  }
+
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message?.type === "ymc-health") respond(checkHealth());
+  });
+
+  /* ------------------------------------------------------------------------
      Change tracking: only rows touched by a mutation are re-examined
      ------------------------------------------------------------------------ */
 
@@ -186,7 +276,7 @@
       const el = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
       const row = el?.closest(ROW);
       if (row) {
-        scheduleScan([row]);
+        trackRows([row]);
       } else if (type === "attributes") {
         containers.add(el);
       } else if (el === document.head) {
@@ -198,15 +288,17 @@
       }
     }
 
+    if (containers.size) markParts();
+
     // Changes around rows (list mounted, revealed, or re-themed).
     for (const el of containers) {
       if (el.matches(ROW)) {
-        scheduleScan([el]);
+        trackRows([el]);
         continue;
       }
       const rows = el.querySelectorAll(ROW);
       if (rows.length || el.contains(document.body)) scheduleThemeSync();
-      scheduleScan(rows);
+      trackRows(rows);
     }
   }
 
@@ -225,11 +317,10 @@
         "aria-label",
         "aria-labelledby",
         "data-test-read",
-        "data-theme",
+        "data-color-scheme",
       ],
     });
     syncTheme();
-    scheduleScan(document.querySelectorAll(ROW));
     // Yahoo may apply its theme through means we cannot observe while hydrating.
     setTimeout(scheduleThemeSync, 800);
   }
@@ -237,6 +328,9 @@
   function stopObserver() {
     observer?.disconnect();
     observer = null;
+  }
+
+  function clearRowStates() {
     for (const row of document.querySelectorAll(`[${STATE}]`)) row.removeAttribute(STATE);
   }
 
@@ -244,13 +338,22 @@
      Bootstrap & live storage sync
      ------------------------------------------------------------------------ */
 
-  async function sync() {
-    settings = await YMC.load();
+  function apply() {
     applyRootAttributes();
-    if (settings.enabled && settings.unreadContrast) startObserver();
-    else stopObserver();
+    if (!settings.enabled || !needsRowStates()) clearRowStates();
+    if (!settings.enabled) return stopObserver();
+    startObserver();
+    markParts();
+    trackRows(document.querySelectorAll(ROW));
   }
 
+  async function sync() {
+    settings = await YMC.load();
+    apply();
+  }
+
+  // Start with defaults so parts are marked before first paint, then load.
+  apply();
   sync();
   chrome.storage.onChanged.addListener((_changes, areaName) => {
     if (areaName === "local") sync();

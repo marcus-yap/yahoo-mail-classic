@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
+import { poll } from "./browser.mjs";
+import { DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, setup } from "./inbox.mjs";
+
+const PART_IDS = { "right-rail": "rail", "left-rail": "novation-left-rail", header: "norrin-ybar-header",
+  panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
+// The same page after Yahoo renames every main marker the extension relies on.
+const RENAMED = Object.values(PARTS).reduce((html, { selectors: [main] }) => {
+  const [, value] = main.match(/"([^"]+)"/);
+  return html.replaceAll(`data-test-id="${value}"`, 'data-test-id="renamed"');
+}, FIXTURE);
+
+/** A fingerprint of everything the look switches may change. */
+const readLook = async () => ({
+  squarePanels: (await t.css("panel", "border-top-left-radius")) === "0px",
+  rowDividers: /rgb\((223, 227, 232|75, 75, 75)\)/.test(await t.css("attr-read", "box-shadow")),
+  hideAvatars:
+    (await t.cssOf("#attr-read .avatar", "display")) === "none" &&
+    (await t.cssOf("#attr-read .check", "display")) === "flex",
+  classicColors: (await t.css("compose", "background-color")) === "rgb(15, 105, 255)",
+  classicFont: (await t.css("email-subject-2", "font-family")).includes("Helvetica"),
+});
+
+let t;
+before(async () => {
+  t = await setup();
+});
+after(() => t?.close());
+beforeEach(() => t.setSettings(DEFAULTS));
+
+describe("looks", () => {
+  it("applies each preset completely", async () => {
+    await t.openMail();
+    for (const [look, switches] of Object.entries(LOOKS)) {
+      await t.setSettings({ look });
+      await t.settle();
+      assert.deepEqual(await readLook(), switches, look);
+    }
+  });
+
+  it("applies each custom switch on its own", async () => {
+    await t.openMail();
+    for (const key of LOOK_KEYS) {
+      await t.setSettings({ ...DEFAULTS, look: "custom", [key]: true });
+      await t.settle();
+      assert.deepEqual(await readLook(), { ...LOOKS.modern, [key]: true }, key);
+    }
+  });
+
+  it("never changes row heights or shifts text", async () => {
+    await t.openMail();
+    const measure = () =>
+      t.mail.eval(() =>
+        [...document.querySelectorAll(".row")].map((row) => [
+          row.getBoundingClientRect().height,
+          row.querySelector(".text").getBoundingClientRect().x,
+        ])
+      );
+    const native = await measure();
+    await t.setSettings({ look: "before" });
+    await t.settle();
+    assert.deepEqual(await measure(), native);
+  });
+
+  it("paints unread dots without confusing unread detection", async () => {
+    await t.setSettings({ look: "before", unreadContrast: false });
+    await t.openMail();
+    await t.expectState("dot-unread", "unread");
+    assert.match(await t.cssOf("#dot-unread .dot span", "box-shadow"), /rgb\(15, 105, 255\)/);
+    await t.mail.eval(`document.querySelector("#dot-unread .dot span").className = "ghost"`);
+    await t.expectState("dot-unread", "read");
+  });
+
+  it("leaves an email's own font alone", async () => {
+    await t.setSettings({ look: "before" });
+    await t.openMail();
+    assert.ok(!(await t.css("body-ad", "font-family")).includes("Helvetica"));
+  });
+
+  it("switches off with the master toggle", async () => {
+    await t.setSettings({ look: "before", enabled: false });
+    await t.openMail();
+    assert.deepEqual(await readLook(), LOOKS.modern);
+  });
+
+  it("carries over the v2.0.0 flat list, but not over a chosen look", async () => {
+    await t.popup.eval(`chrome.storage.local.clear()`);
+    await t.setSettings({ classicFlatStyle: true, compactChrome: true });
+    await t.worker.eval("migrateLegacySettings()");
+    assert.deepEqual(await t.getSettings(), { look: "custom", squarePanels: true, rowDividers: true });
+    await t.setSettings({ classicFlatStyle: true, look: "modern" });
+    await t.worker.eval("migrateLegacySettings()");
+    assert.equal((await t.getSettings()).look, "modern");
+  });
+});
+
+describe("surviving Yahoo updates", () => {
+  it("has independent selectors that all find the same element", async () => {
+    await t.openMail();
+    for (const [name, { selectors }] of Object.entries(PARTS)) {
+      assert.ok(selectors.length >= 2, `${name} has a backup`);
+      for (const selector of selectors) {
+        const id = await t.mail.eval(`document.querySelector(${JSON.stringify(selector)})?.id`);
+        assert.equal(id, PART_IDS[name], `${name}: ${selector}`);
+      }
+    }
+  });
+
+  it("keeps every feature working when all main markers are renamed", async () => {
+    await t.setSettings({ look: "before" });
+    await t.openMail(RENAMED);
+    await t.expectState("weight-unread", "unread");
+    await t.expectState("attr-read", "read");
+    assert.equal(await t.css("rail", "width"), "16px");
+    assert.deepEqual(await readLook(), LOOKS.before);
+  });
+
+  it("reports what it found, what needed a backup, and what is missing", async () => {
+    await t.setSettings({ look: "before" });
+    const statuses = async () => {
+      const { checks } = await t.health();
+      return Object.fromEntries(checks.map(({ label, status }) => [label, status]));
+    };
+    await t.openMail();
+    assert.deepEqual(new Set(Object.values(await statuses())), new Set(["ok"]));
+
+    await t.openMail(RENAMED);
+    const renamed = await statuses();
+    assert.equal(renamed["Right rail"], "backup");
+    assert.equal(renamed["Message rows"], "backup");
+
+    await t.mail.eval(`document.getElementById("rail").remove()`);
+    assert.equal((await statuses())["Right rail"], "missing");
+  });
+
+  it("does not complain about an empty folder", async () => {
+    await t.openMail();
+    await t.mail.eval(`document.querySelector("#list ul").replaceChildren()`);
+    const { checks } = await t.health();
+    assert.deepEqual(checks, [{ label: "Right rail", status: "ok" }]);
+  });
+});
+
+describe("popup looks", () => {
+  const checked = (page) =>
+    page.eval(() => ({
+      look: document.querySelector('input[name="look"]:checked').value,
+      on: [...document.querySelectorAll("#lookDetails input:checked")].map((el) => el.id),
+    }));
+
+  it("turns a preset into a custom look when one element changes", async () => {
+    await t.popup.eval(`document.querySelector('input[value="before"]').click()`);
+    await poll(async () => (await t.getSettings()).look === "before", "look saved");
+    await poll(async () => (await checked(t.popup)).on.length === 5, "preset shown");
+    await t.popup.eval(`document.getElementById("classicFont").click()`);
+    await poll(async () => (await t.getSettings()).look === "custom", "custom saved");
+    const expected = LOOK_KEYS.filter((key) => key !== "classicFont");
+    await poll(async () => (await checked(t.popup)).look === "custom", "custom shown");
+    assert.deepEqual((await checked(t.popup)).on, expected);
+  });
+
+  it("shows the page check for the mail tab in front", async () => {
+    await t.openMail(RENAMED);
+    const page = await t.openPopup();
+    await t.mail.call("Page.bringToFront");
+    await page.call("Page.reload");
+    const text = () => page.eval(`document.getElementById("health")?.textContent ?? ""`).catch(() => "");
+    await poll(async () => /backup for right rail/.test(await text()), "backup notice");
+    await t.mail.eval(`document.getElementById("rail").remove()`);
+    await page.call("Page.reload");
+    await poll(async () => /can't find right rail/.test(await text()), "missing notice");
+    await page.close();
+  });
+});
