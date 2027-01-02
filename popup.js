@@ -15,7 +15,13 @@
     const settings = await YMC.load();
     for (const input of toggles) input.checked = settings[input.id];
     const look = YMC.resolveLook(settings);
-    for (const input of lookSwitches) input.checked = look[input.id];
+    for (const input of lookSwitches) {
+      if (input.type === "checkbox") input.checked = look[input.id];
+      else input.value = look[input.id];
+    }
+    const wantsOneLineRows = settings.look === "classic" || settings.look === "basic";
+    byId("rowTip").hidden = !wantsOneLineRows;
+    byId("tip").hidden = wantsOneLineRows;
     for (const radio of lookRadios) radio.checked = radio.value === settings.look;
     marginInput.value = String(settings.rightMarginPx);
     marginOutput.textContent = `${settings.rightMarginPx}px`;
@@ -79,7 +85,7 @@
   // Changing one element of a preset starts a custom look from that preset.
   for (const input of lookSwitches) {
     input.addEventListener("change", () => {
-      const switches = Object.fromEntries(lookSwitches.map((el) => [el.id, el.checked]));
+      const switches = Object.fromEntries(lookSwitches.map((el) => [el.id, el.type === "checkbox" ? el.checked : el.value]));
       YMC.save({ look: "custom", ...switches });
     });
   }

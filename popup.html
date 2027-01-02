@@ -82,15 +82,25 @@
         <div class="segments">
           <label><input type="radio" name="look" value="modern" /><span>Modern</span></label>
           <label><input type="radio" name="look" value="before" /><span>Before redesign</span></label>
+          <label><input type="radio" name="look" value="classic" /><span>Classic</span></label>
+          <label><input type="radio" name="look" value="basic" /><span>Basic</span></label>
           <label><input type="radio" name="look" value="custom" /><span>Custom</span></label>
         </div>
         <details id="lookDetails">
           <summary>Choose each element</summary>
           <label><input type="checkbox" id="squarePanels" /> Square panels</label>
-          <label><input type="checkbox" id="rowDividers" /> Lines between messages</label>
-          <label><input type="checkbox" id="hideAvatars" /> Checkboxes instead of avatars</label>
-          <label><input type="checkbox" id="classicColors" /> Classic purple and blue</label>
+          <label><input type="checkbox" id="rowDividers" /> Lines between rows</label>
+          <label><input type="checkbox" id="hideAvatars" /> Hide avatars</label>
           <label><input type="checkbox" id="classicFont" /> Classic font</label>
+          <label><input type="checkbox" id="linkSubjects" /> Blue subject links</label>
+          <label>
+            <select id="colors" aria-label="Colors">
+              <option value="yahoo">Yahoo colors</option>
+              <option value="2017">2017 colors</option>
+              <option value="classic">Classic colors</option>
+              <option value="basic">Basic colors</option>
+            </select>
+          </label>
         </details>
       </fieldset>
     </main>
@@ -100,7 +110,8 @@
     <footer class="footer">
       <div class="tip">
         <p id="shortcut" hidden><kbd id="shortcutKeys"></kbd> pauses or resumes</p>
-        <p>Tip: set Yahoo Settings &rarr; Density &rarr; Compact</p>
+        <p id="tip">Tip: set Yahoo Settings &rarr; Density &rarr; Compact</p>
+        <p id="rowTip" hidden>For one-line rows, turn off the preview pane and choose Compact density in Yahoo Settings.</p>
       </div>
       <button type="button" id="resetBtn" class="reset-btn" aria-live="polite">Reset</button>
     </footer>

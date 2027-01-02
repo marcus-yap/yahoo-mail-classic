@@ -26,22 +26,29 @@ All options toggle live from the toolbar popup (no page reload required):
 | **Hide right rail** | On | Collapses `novation-right-rail` into a transparent edge spacer. Toggle off anytime for Yahoo's Settings, Calendar, or Contacts icons. |
 | **Right margin slider** | `16px` | Adjusts the right-edge breathing room live from `0px` to `48px`. |
 | **High-contrast unread** | On | Tints unread rows with a left accent bar and bold sender/subject/date, dims read rows, and adapts automatically to **Light** and **Dark** mode. |
-| **Look** | Modern | **Modern** keeps today's Yahoo. **Before redesign** brings back the feel of the 2017–2024 design. **Custom** lets you pick each element. |
+| **Look** | Modern | **Modern** keeps today's Yahoo. **Before redesign**, **Classic**, and **Basic** bring back the feel of older versions. **Custom** lets you pick each element. |
 | **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers, Yahoo Scout / TLDR AI cards, and Mail Plus upsells. Never touches the contents of an email. |
 
 Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/shortcuts`.
 
 ### Looks
 
-**Before redesign** turns on all five of these. **Custom** lets you mix them:
+| Look | Modeled on | What you get |
+| --- | --- | --- |
+| **Before redesign** | 2017–2024 design | Purple top bar, blue Compose button, square panels, no avatars |
+| **Classic** | Original design, as of 2001 | Powder-blue sidebar and tab bar, blue underlined subjects |
+| **Basic** | Basic Mail, as of 2013 | White page, one solid purple bar, plain rows |
+
+**Custom** lets you mix the pieces:
 
 - **Square panels:** removes rounded corners from the main panel, list, and sidebar buttons.
-- **Lines between messages:** clearer dividers in the message list.
-- **Checkboxes instead of avatars:** always-visible checkboxes in place of sender pictures.
-- **Classic purple and blue:** purple top bar, blue Compose button, and blue unread markers.
+- **Lines between rows:** clearer dividers in the message list.
+- **Hide avatars:** always-visible checkboxes in place of sender pictures.
+- **Colors:** Yahoo's own, or the colors of any look above, in light and dark.
+- **Blue subject links:** underlined subjects, as in the original design.
 - **Classic font:** Helvetica or Arial in the list and menus. Emails keep their own fonts.
 
-Looks restyle the current page, so they can't bring back features Yahoo removed or change row heights, which Yahoo sets itself.
+Looks restyle the current page, so they can't bring back features Yahoo removed or change row heights, which Yahoo sets itself. For one-line rows in Classic or Basic, turn off the preview pane and choose Compact density in Yahoo's settings.
 
 ## Privacy
 

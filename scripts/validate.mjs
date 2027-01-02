@@ -143,10 +143,27 @@ let lowest = Infinity;
 for (const [theme, selector, surface] of [
   ["light", ":root", [255, 255, 255]],
   ["dark", 'html[data-ymc-theme="dark"]', DARK_SURFACE],
-  ["classic light", 'html[data-ymc-classic-colors="true"]', [255, 255, 255]],
-  ["classic dark", 'html[data-ymc-theme="dark"][data-ymc-classic-colors="true"]', DARK_SURFACE],
+  ...["2017", "classic", "basic"].flatMap((name) => [
+    [`${name} light`, `html[data-ymc-colors="${name}"]`, [255, 255, 255]],
+    [`${name} dark`, `html[data-ymc-theme="dark"][data-ymc-colors="${name}"]`, DARK_SURFACE],
+  ]),
 ]) {
-  const palette = readPalette(selector);
+  const dark = selector.includes('theme="dark"');
+  const palette = {
+    link: readPalette(dark ? 'html[data-ymc-theme="dark"]' : ":root").link,
+    ...readPalette(selector),
+  };
+  const pairs = ["unread", "read"].flatMap((state) =>
+    [`${state}-bg`, `${state}-bg-hover`, "selected-bg"].map((bg) => ["link", bg])
+  );
+  for (const area of ["header", "bar"]) {
+    if (palette[`${area}-bg`]?.startsWith("#")) pairs.push([`${area}-fg`, `${area}-bg`]);
+  }
+  for (const [fg, bg] of pairs) {
+    const ratio = contrast(toRgb(palette[fg], surface), toRgb(palette[bg], surface));
+    assert(ratio >= AA_TEXT, `${theme} ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below ${AA_TEXT}:1`);
+    lowest = Math.min(lowest, ratio);
+  }
   for (const state of ["unread", "read"]) {
     for (const fg of [`${state}-fg`, `${state}-snippet`]) {
       for (const bg of [`${state}-bg`, `${state}-bg-hover`, "selected-bg"]) {
@@ -191,9 +208,17 @@ for (const [name, { label, selectors }] of parts) {
   }
 }
 for (const key of sandbox.YMC.LOOK_KEYS) {
+  if (key === "colors") continue;
   const attr = `data-ymc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="true"`;
   assert(uiCss.includes(attr), `Look switch "${key}" has no rule gated on ${attr}`);
 }
+for (const name of sandbox.YMC.COLORS) {
+  assert(uiCss.includes(`data-ymc-colors="${name}"`), `Colors "${name}" have no rules`);
+  assert(popupHtml.includes(`<option value="${name}">`), `Colors "${name}" missing from popup.html`);
+}
+for (const name of [...Object.keys(sandbox.YMC.LOOKS), "custom"]) {
+  assert(popupHtml.includes(`name="look" value="${name}"`), `Look "${name}" missing from popup.html`);
+}
 const avatar = readText("content.js").match(/const AVATAR = '(.+)';/)?.[1];
 assert(avatar && uiCss.includes(avatar), "AVATAR in content.js does not match classic-ui.css");
-console.log(`OK page parts (${parts.length} parts with backups, ${sandbox.YMC.LOOK_KEYS.length} look switches)`);
+console.log(`OK page parts (${parts.length} parts with backups, ${sandbox.YMC.LOOK_KEYS.length} look options)`);

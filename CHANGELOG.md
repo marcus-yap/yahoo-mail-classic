@@ -2,6 +2,18 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.4.0] - 2027-01-02
+
+### Added
+- **Classic** look, modeled on the original Yahoo Mail as of 2001: powder-blue sidebar and tab bar, and blue underlined subjects.
+- **Basic** look, modeled on Basic Mail as of 2013: white page, one solid purple bar, and plain rows.
+- **Colors** choice for custom looks: Yahoo's own, 2017, Classic, or Basic, each with light and dark versions.
+- **Blue subject links** switch for custom looks.
+- The popup explains which Yahoo settings give one-line rows when Classic or Basic is selected.
+
+### Changed
+- The v2.3.0 "Classic purple and blue" switch is now the **2017** choice under Colors; existing choices carry over.
+
 ## [2.3.0] - 2027-01-02
 
 ### Added

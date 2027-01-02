@@ -29,6 +29,7 @@
   --ymc-read-snippet: #565f6e;
 
   --ymc-selected-bg: #e2d4fc;
+  --ymc-link: #0033cc;
 }
 
 html[data-ymc-theme="dark"] {
@@ -44,10 +45,18 @@ html[data-ymc-theme="dark"] {
   --ymc-read-snippet: #a1a1aa;
 
   --ymc-selected-bg: #37285c;
+  --ymc-link: #9cc3ff;
 }
 
-/* Blue accents of the 2017–2024 design, used by the Classic colors switch */
-html[data-ymc-classic-colors="true"] {
+/* ---- Colors: each set defines the list, then the surrounding page ---- */
+
+/* 2017–2024 design */
+html[data-ymc-colors="2017"] {
+  --ymc-header-bg: linear-gradient(90deg, #5558e8, #6a1fe0);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #0f69ff;
+
   --ymc-unread-bg: #eaf3ff;
   --ymc-unread-bg-hover: #dcebff;
   --ymc-unread-fg: #1d2228;
@@ -62,7 +71,7 @@ html[data-ymc-classic-colors="true"] {
   --ymc-selected-bg: #cfe3ff;
 }
 
-html[data-ymc-theme="dark"][data-ymc-classic-colors="true"] {
+html[data-ymc-theme="dark"][data-ymc-colors="2017"] {
   --ymc-unread-bg: #1c2a3d;
   --ymc-unread-bg-hover: #24354d;
   --ymc-unread-fg: #f8fafc;
@@ -75,6 +84,100 @@ html[data-ymc-theme="dark"][data-ymc-classic-colors="true"] {
   --ymc-read-snippet: #a1a1aa;
 
   --ymc-selected-bg: #1e3856;
+}
+
+/* Original Yahoo Mail, as of 2001: powder blue around a pale gray list */
+html[data-ymc-colors="classic"] {
+  --ymc-header-bg: #ffffff;
+  --ymc-header-fg: #1d2228;
+  --ymc-logo-filter: none;
+  --ymc-compose-bg: #2b5797;
+  --ymc-side-bg: #a9c5e2;
+  --ymc-bar-bg: #c9dcef;
+  --ymc-bar-fg: #1d2228;
+
+  --ymc-unread-bg: #fffbe0;
+  --ymc-unread-bg-hover: #fff6c2;
+  --ymc-unread-fg: #111111;
+  --ymc-unread-snippet: #444444;
+  --ymc-unread-bar: #2b5797;
+
+  --ymc-read-bg: #f2f2f2;
+  --ymc-read-bg-hover: #e6ecf3;
+  --ymc-read-fg: #333333;
+  --ymc-read-snippet: #555555;
+
+  --ymc-selected-bg: #c9dcef;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="classic"] {
+  --ymc-header-bg: #16263a;
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #2b5797;
+  --ymc-side-bg: #1d3048;
+  --ymc-bar-bg: #24405f;
+  --ymc-bar-fg: #ffffff;
+
+  --ymc-unread-bg: #1f2c3b;
+  --ymc-unread-bg-hover: #27384b;
+  --ymc-unread-fg: #ffffff;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #7fb2ea;
+
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #c4c9d2;
+  --ymc-read-snippet: #a8a8b0;
+
+  --ymc-selected-bg: #24405f;
+}
+
+/* Basic Mail, as of 2013: white page with one solid purple bar */
+html[data-ymc-colors="basic"] {
+  --ymc-header-bg: #ffffff;
+  --ymc-header-fg: #1d2228;
+  --ymc-logo-filter: none;
+  --ymc-compose-bg: #5b3396;
+  --ymc-side-bg: #f3f3f3;
+  --ymc-bar-bg: #5b3396;
+  --ymc-bar-fg: #ffffff;
+
+  --ymc-unread-bg: #ffffff;
+  --ymc-unread-bg-hover: #f3f3f3;
+  --ymc-unread-fg: #000000;
+  --ymc-unread-snippet: #444444;
+  --ymc-unread-bar: #5b3396;
+
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f3f3f3;
+  --ymc-read-fg: #333333;
+  --ymc-read-snippet: #555555;
+
+  --ymc-selected-bg: #ece5f5;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="basic"] {
+  --ymc-header-bg: #131313;
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #5b3396;
+  --ymc-side-bg: #222222;
+  --ymc-bar-bg: #5b3396;
+  --ymc-bar-fg: #ffffff;
+
+  --ymc-unread-bg: #323232;
+  --ymc-unread-bg-hover: #262626;
+  --ymc-unread-fg: #ffffff;
+  --ymc-unread-snippet: #cccccc;
+  --ymc-unread-bar: #b48ae8;
+
+  --ymc-read-bg: #323232;
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #c4c4c4;
+  --ymc-read-snippet: #acacac;
+
+  --ymc-selected-bg: #412a5f;
 }
 
 /* ==========================================================================
@@ -210,7 +313,7 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
 }
 
 /* ==========================================================================
-   4. Looks: each switch stands alone; "Before the redesign" turns on all five
+   4. Looks: every option stands alone; config.js lists what each look turns on
    ========================================================================== */
 
 /* Square panels */
@@ -254,36 +357,36 @@ html:not([data-ymc-enabled="false"])[data-ymc-hide-avatars="true"]
   display: none !important;
 }
 
-/* Classic colors: purple top bar, blue Compose button, blue unread dots */
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+/* Colors: top bar, Compose button, sidebar, tab bar, and unread dots */
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo):has(#ybar-inserted-content) {
-  background: linear-gradient(90deg, #5558e8, #6a1fe0) !important;
+  background: var(--ymc-header-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-inserted-content)
   #ybar-logo > * {
-  filter: brightness(0) invert(1) !important;
+  filter: var(--ymc-logo-filter) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo)
   #ybar-inserted-content > button,
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo)
   #ybar-inserted-content > button * {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--ymc-header-fg) !important;
+  fill: var(--ymc-header-fg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="left-rail"]
   :is(button, a)[data-test-id*="compose" i] {
-  background-color: #0f69ff !important;
+  background-color: var(--ymc-compose-bg) !important;
   color: #ffffff !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="left-rail"]
   :is(button, a)[data-test-id*="compose" i]
   svg {
@@ -291,8 +394,40 @@ html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
   fill: #ffffff !important;
 }
 
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="left-rail"] {
+  background-color: var(--ymc-side-bg) !important;
+}
+
+/* Only while it shows the inbox tabs: action buttons and menus keep Yahoo's colors */
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="toolbar"]:has([role="tab"]) {
+  background-color: var(--ymc-bar-bg) !important;
+}
+
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="toolbar"]:has([role="tab"])
+  :is([role="tab"], [role="tab"] *, button:has(> svg:only-child):not([role]), button:not([role]) > svg:only-child) {
+  color: var(--ymc-bar-fg) !important;
+  fill: var(--ymc-bar-fg) !important;
+}
+
+html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+  [data-ymc-part="toolbar"]
+  [role="tab"][aria-selected="true"] > div:last-child:empty {
+  background-color: var(--ymc-bar-fg) !important;
+}
+
+/* Blue underlined subjects; the repeated attribute outranks the contrast colors */
+html:not([data-ymc-enabled="false"])[data-ymc-link-subjects][data-ymc-link-subjects="true"]
+  [data-ymc-part="row"]
+  :is([id^="email-subject-"]:not([id*="snippet"]), [data-test-id="message-subject"]) {
+  color: var(--ymc-link) !important;
+  text-decoration: underline !important;
+}
+
 /* A shadow, because content.js reads the dot's real background color */
-html:not([data-ymc-enabled="false"])[data-ymc-classic-colors="true"]
+html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="row"][data-ymc-state="unread"]
   [data-test-id="unread-indicator"]
   button > span {

@@ -12,7 +12,7 @@ for (const file of ["config.js", "parts.js"]) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), sandbox, { filename: file });
 }
 // Copied out of the sandbox so deepEqual sees ordinary objects.
-export const { DEFAULTS, LOOK_KEYS, LOOKS } = JSON.parse(JSON.stringify(sandbox.YMC));
+export const { DEFAULTS, LOOK_KEYS, LOOKS, COLORS } = JSON.parse(JSON.stringify(sandbox.YMC));
 export const PARTS = JSON.parse(JSON.stringify(sandbox.YMC_PARTS));
 
 export async function setup() {

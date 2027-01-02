@@ -202,7 +202,7 @@
   }
 
   const needsRowStates = () =>
-    settings.unreadContrast || YMC.resolveLook(settings).classicColors;
+    settings.unreadContrast || YMC.resolveLook(settings).colors !== "yahoo";
 
   /* ------------------------------------------------------------------------
      Health check: which parts the features in use can still find
@@ -221,10 +221,11 @@
 
     if (settings.hideRightRail) checkPart("right-rail");
     if (look.squarePanels) checkPart("panel");
-    if (look.classicColors) {
+    if (look.colors !== "yahoo") {
       check(PARTS.header.label, document.querySelector(HEADER_PIECES) ? partStatus("header") : "missing");
     }
     if (look.classicFont) checkPart("left-rail");
+    if (look.colors === "basic" || look.colors === "classic") checkPart("toolbar");
 
     // An empty folder has no rows to check; unlabeled subjects mean they moved.
     const rows = Array.from(document.querySelectorAll(ROW));

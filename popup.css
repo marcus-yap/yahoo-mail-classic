@@ -85,7 +85,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -204,6 +204,7 @@ input[type="range"] {
 .segments {
   clear: both;
   display: flex;
+  flex-wrap: wrap;
   padding: 2px;
   border-radius: 7px;
   background: var(--surface);
@@ -212,7 +213,12 @@ input[type="range"] {
 
 .segments label {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 30%;
+}
+
+/* Two looks on the first line, three on the second */
+.segments label:nth-child(-n + 2) {
+  flex-basis: 45%;
 }
 
 .segments input {
@@ -251,6 +257,30 @@ summary {
   padding: 3px 0;
   color: var(--muted);
   cursor: pointer;
+}
+
+details[open] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+details[open]::details-content {
+  display: contents;
+}
+
+summary {
+  grid-column: 1 / -1;
+}
+
+select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--track);
+  border-radius: 5px;
 }
 
 details label {
@@ -327,6 +357,7 @@ kbd {
 .reset-btn:focus-visible,
 summary:focus-visible,
 details input:focus-visible,
+select:focus-visible,
 input[type="range"]:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;

@@ -1,11 +1,18 @@
 importScripts("config.js");
 
 // v2.0.0 switches that were dropped in v2.1.0 and returned as looks in v2.3.0.
-const LEGACY_KEYS = ["classicFlatStyle", "compactChrome"];
+// The v2.3.0 color switch became a choice of colors in v2.4.0.
+const LEGACY_KEYS = ["classicFlatStyle", "compactChrome", "classicColors"];
 
-/** Carry the v2.0.0 flat list over to the equivalent custom look. */
+/** Carry replaced settings over to their current equivalents. */
 async function migrateLegacySettings() {
-  const { classicFlatStyle, look } = await chrome.storage.local.get(["classicFlatStyle", "look"]);
+  const { classicFlatStyle, classicColors, look, colors } = await chrome.storage.local.get([
+    "classicFlatStyle",
+    "classicColors",
+    "look",
+    "colors",
+  ]);
+  if (classicColors === true && colors === undefined) await YMC.save({ colors: "2017" });
   if (classicFlatStyle === true && look === undefined) {
     await YMC.save({ look: "custom", squarePanels: true, rowDividers: true });
   }

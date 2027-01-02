@@ -14,8 +14,9 @@
     squarePanels: false,
     rowDividers: false,
     hideAvatars: false,
-    classicColors: false,
     classicFont: false,
+    linkSubjects: false,
+    colors: "yahoo",
   });
   const MAX_MARGIN_PX = 48;
 
@@ -23,13 +24,21 @@
     "squarePanels",
     "rowDividers",
     "hideAvatars",
-    "classicColors",
     "classicFont",
+    "linkSubjects",
+    "colors",
   ]);
-  const everySwitch = (value) => Object.fromEntries(LOOK_KEYS.map((key) => [key, value]));
+  const COLORS = Object.freeze(["yahoo", "2017", "classic", "basic"]);
+  const defineLook = (colors, switches) => ({
+    ...Object.fromEntries(LOOK_KEYS.map((key) => [key, switches.includes(key)])),
+    colors,
+  });
+  const PLAIN = ["squarePanels", "rowDividers", "hideAvatars", "classicFont"];
   const LOOKS = Object.freeze({
-    modern: everySwitch(false),
-    before: everySwitch(true),
+    modern: defineLook("yahoo", []),
+    before: defineLook("2017", PLAIN),
+    classic: defineLook("classic", [...PLAIN, "linkSubjects"]),
+    basic: defineLook("basic", PLAIN),
   });
 
   /** Turn whatever is in storage into a complete, valid settings object. */
@@ -46,10 +55,11 @@
     if (settings.look !== "custom" && !Object.hasOwn(LOOKS, settings.look)) {
       settings.look = DEFAULTS.look;
     }
+    if (!COLORS.includes(settings.colors)) settings.colors = DEFAULTS.colors;
     return settings;
   }
 
-  /** The look switches actually in effect: the preset's, or the user's own. */
+  /** The look options actually in effect: the preset's, or the user's own. */
   function resolveLook(settings) {
     return (
       LOOKS[settings.look] ??
@@ -62,6 +72,7 @@
     MAX_MARGIN_PX,
     LOOK_KEYS,
     LOOKS,
+    COLORS,
     resolveLook,
     load: async () => normalize(await chrome.storage.local.get(Object.keys(DEFAULTS))),
     save: (patch) => chrome.storage.local.set(patch),

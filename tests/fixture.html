@@ -60,7 +60,8 @@
           </nav>
           <div class="panel" id="panel" data-test-id="novation-main-content">
             <div class="toolbar" id="toolbar" data-test-id="message-list-toolbar">
-              <div role="navigation"><div id="inbox-category-tab-list" role="tablist">All</div></div>
+              <div role="navigation"><div id="inbox-category-tab-list" role="tablist"><button type="button" role="tab" id="tab" aria-selected="true"><div>All</div><div></div></button></div></div>
+              <div data-test-id="popover-container"><button type="button" id="filter"><svg width="16" height="16"></svg></button><div role="menu"><button type="button" role="menuitem" id="menu-item">Sort</button></div></div>
             </div>
             <main data-test-id="mail-reader-container" id="mail-reader-container" role="main">
               <div class="list" id="list" data-test-id="virtual-list-container"><div data-test-id="virtual-list"><ul role="list">
