@@ -99,6 +99,14 @@ export async function launch(extensionDir) {
         if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
         else resolve(msg.result);
       } else {
+        // A closed page never answers, so fail whatever was waiting on it.
+        if (msg.method === "Target.detachedFromTarget") {
+          for (const [id, request] of pending) {
+            if (request.sessionId !== msg.params.sessionId) continue;
+            pending.delete(id);
+            request.reject(new Error(`${request.method}: page closed`));
+          }
+        }
         for (const listener of listeners) listener(msg);
       }
     }
@@ -115,7 +123,7 @@ export async function launch(extensionDir) {
         clearTimeout(timer);
         fn(value);
       };
-      pending.set(id, { resolve: settle(resolve), reject: settle(reject), method });
+      pending.set(id, { resolve: settle(resolve), reject: settle(reject), method, sessionId });
       child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
     });
   }

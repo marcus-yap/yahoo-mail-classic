@@ -2,6 +2,14 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.6.0] - 2027-01-02
+
+### Changed
+- **Before redesign** is now called **Classic**. Existing choices carry over.
+
+### Removed
+- The previous **Classic** look and its powder-blue colors, modeled on the 2001 design. Anyone using it gets the new **Classic**.
+
 ## [2.5.0] - 2027-01-02
 
 ### Added

@@ -26,7 +26,7 @@ All options toggle live from the toolbar popup (no page reload required):
 | **Hide right rail** | On | Collapses `novation-right-rail` into a transparent edge spacer. Toggle off anytime for Yahoo's Settings, Calendar, or Contacts icons. |
 | **Right margin slider** | `16px` | Adjusts the right-edge breathing room live from `0px` to `48px`. |
 | **High-contrast unread** | On | Tints unread rows with a left accent bar and bold sender/subject/date, dims read rows, and adapts automatically to **Light** and **Dark** mode. |
-| **Look** | Modern | **Modern** keeps today's Yahoo. **Before redesign**, **Classic**, and **Basic** bring back the feel of older versions. **Custom** lets you pick each element. |
+| **Look** | Modern | **Modern** keeps today's Yahoo. **Classic** and **Basic** bring back the feel of older versions. **Custom** lets you pick each element. |
 | **Hide ads, AI & upsells** | On | Hides ad slots, Taboola ad wrappers, Yahoo Scout / TLDR AI cards, and Mail Plus upsells. Never touches the contents of an email. |
 
 Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/shortcuts`.
@@ -35,8 +35,7 @@ Change the shortcut at `edge://extensions/shortcuts` or `chrome://extensions/sho
 
 | Look | Modeled on | What you get |
 | --- | --- | --- |
-| **Before redesign** | 2017–2024 design | Purple top bar, blue Compose button, square panels, no avatars |
-| **Classic** | Original design, as of 2001 | Powder-blue sidebar and tab bar, blue underlined subjects |
+| **Classic** | 2017–2024 design | Purple top bar, blue Compose button, square panels, no avatars |
 | **Basic** | Basic Mail, as of 2013 | White page, one solid purple bar, plain rows |
 
 Old looks appear in their original light colors even if Yahoo is set to dark. To keep them dark, turn off **Original light colors** in the popup.
@@ -50,7 +49,7 @@ Old looks appear in their original light colors even if Yahoo is set to dark. To
 - **Blue subject links:** underlined subjects, as in the original design.
 - **Classic font:** Helvetica or Arial in the list and menus. Emails keep their own fonts.
 
-Looks restyle the current page, so they can't bring back features Yahoo removed or change row heights, which Yahoo sets itself. For one-line rows in Classic or Basic, turn off the preview pane and choose Compact density in Yahoo's settings.
+Looks restyle the current page, so they can't bring back features Yahoo removed or change row heights, which Yahoo sets itself. For one-line rows in Basic or Classic, turn off the preview pane and choose Compact density in Yahoo's settings.
 
 ## Privacy
 

@@ -30,7 +30,7 @@
     "linkSubjects",
     "colors",
   ]);
-  const COLORS = Object.freeze(["yahoo", "2017", "classic", "basic"]);
+  const COLORS = Object.freeze(["yahoo", "2017", "basic"]);
   const defineLook = (colors, switches) => ({
     ...Object.fromEntries(LOOK_KEYS.map((key) => [key, switches.includes(key)])),
     colors,
@@ -38,8 +38,7 @@
   const PLAIN = ["squarePanels", "rowDividers", "hideAvatars", "classicFont"];
   const LOOKS = Object.freeze({
     modern: defineLook("yahoo", []),
-    before: defineLook("2017", PLAIN),
-    classic: defineLook("classic", [...PLAIN, "linkSubjects"]),
+    classic: defineLook("2017", PLAIN),
     basic: defineLook("basic", PLAIN),
   });
 
@@ -54,6 +53,9 @@
     settings.rightMarginPx = Number.isFinite(margin)
       ? Math.max(0, Math.min(MAX_MARGIN_PX, Math.round(margin)))
       : DEFAULTS.rightMarginPx;
+    // Until v2.6.0 this look was called "before", and "classic" was the 2001 design.
+    if (settings.look === "before") settings.look = "classic";
+    if (settings.colors === "classic") settings.colors = "2017";
     if (settings.look !== "custom" && !Object.hasOwn(LOOKS, settings.look)) {
       settings.look = DEFAULTS.look;
     }

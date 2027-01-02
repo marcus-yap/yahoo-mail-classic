@@ -264,7 +264,7 @@
     }
     if (wantsLight()) check("Light theme", detectTheme() === "light" ? "ok" : "missing");
     if (look.classicFont) checkPart("left-rail");
-    if (look.colors === "basic" || look.colors === "classic") checkPart("toolbar");
+    if (look.colors === "basic") checkPart("toolbar");
 
     // An empty folder has no rows to check; unlabeled subjects mean they moved.
     const rows = Array.from(document.querySelectorAll(ROW));

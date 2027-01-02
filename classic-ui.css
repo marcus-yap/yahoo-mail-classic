@@ -87,56 +87,6 @@ html[data-ymc-theme="dark"][data-ymc-colors="2017"] {
   --ymc-selected-bg: #1e3856;
 }
 
-/* Original Yahoo Mail, as of 2001: powder blue around a pale gray list */
-html[data-ymc-colors="classic"] {
-  --ymc-header-bg: #ffffff;
-  --ymc-header-fg: #1d2228;
-  --ymc-logo-filter: none;
-  --ymc-compose-bg: #2b5797;
-  --ymc-side-bg: #a9c5e2;
-  --ymc-side-fg: #14263c;
-  --ymc-page-bg: #ffffff;
-  --ymc-bar-bg: #c9dcef;
-  --ymc-bar-fg: #1d2228;
-
-  --ymc-unread-bg: #fffbe0;
-  --ymc-unread-bg-hover: #fff6c2;
-  --ymc-unread-fg: #111111;
-  --ymc-unread-snippet: #444444;
-  --ymc-unread-bar: #2b5797;
-
-  --ymc-read-bg: #f2f2f2;
-  --ymc-read-bg-hover: #e6ecf3;
-  --ymc-read-fg: #333333;
-  --ymc-read-snippet: #555555;
-
-  --ymc-selected-bg: #c9dcef;
-}
-
-html[data-ymc-theme="dark"][data-ymc-colors="classic"] {
-  --ymc-header-bg: #16263a;
-  --ymc-header-fg: #ffffff;
-  --ymc-logo-filter: brightness(0) invert(1);
-  --ymc-compose-bg: #2b5797;
-  --ymc-side-bg: #1d3048;
-  --ymc-side-fg: #ffffff;
-  --ymc-bar-bg: #24405f;
-  --ymc-bar-fg: #ffffff;
-
-  --ymc-unread-bg: #1f2c3b;
-  --ymc-unread-bg-hover: #27384b;
-  --ymc-unread-fg: #ffffff;
-  --ymc-unread-snippet: #cbd5e1;
-  --ymc-unread-bar: #7fb2ea;
-
-  --ymc-read-bg: rgba(255, 255, 255, 0.015);
-  --ymc-read-bg-hover: #262626;
-  --ymc-read-fg: #c4c9d2;
-  --ymc-read-snippet: #a8a8b0;
-
-  --ymc-selected-bg: #24405f;
-}
-
 /* Basic Mail, as of 2013: white page with one solid purple bar */
 html[data-ymc-colors="basic"] {
   --ymc-header-bg: #ffffff;
@@ -401,15 +351,15 @@ html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yaho
   fill: #ffffff !important;
 }
 
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="left-rail"] {
   background-color: var(--ymc-side-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="left-rail"]
   :is(button, a):not([data-test-id*="compose" i], [data-test-id*="compose" i] *),
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="left-rail"]
   :is(button, a):not([data-test-id*="compose" i])
   :is(div, span) {
@@ -423,19 +373,19 @@ html[data-ymc-theme="light"]:not([data-ymc-enabled="false"])[data-ymc-colors]:no
 }
 
 /* Only while it shows the inbox tabs: action buttons and menus keep Yahoo's colors */
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="toolbar"]:has([role="tab"]) {
   background-color: var(--ymc-bar-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="toolbar"]:has([role="tab"])
   :is([role="tab"], [role="tab"] *, button:has(> svg:only-child):not([role]), button:not([role]) > svg:only-child) {
   color: var(--ymc-bar-fg) !important;
   fill: var(--ymc-bar-fg) !important;
 }
 
-html:not([data-ymc-enabled="false"]):is([data-ymc-colors="classic"], [data-ymc-colors="basic"])
+html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
   [data-ymc-part="toolbar"]
   [role="tab"][aria-selected="true"] > div:last-child:empty {
   background-color: var(--ymc-bar-fg) !important;

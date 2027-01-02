@@ -32,7 +32,7 @@
       else input.value = look[input.id];
     }
     byId("lightRow").hidden = look.colors === "yahoo";
-    const wantsOneLineRows = settings.look === "classic" || settings.look === "basic";
+    const wantsOneLineRows = settings.look === "basic";
     byId("rowTip").hidden = !wantsOneLineRows;
     byId("tip").hidden = wantsOneLineRows;
     for (const radio of lookRadios) radio.checked = radio.value === settings.look;

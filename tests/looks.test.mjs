@@ -17,7 +17,6 @@ const RENAMED = Object.values(PARTS).reduce((html, { selectors: [main] }) => {
 const COMPOSE = {
   "rgb(125, 46, 255)": "yahoo",
   "rgb(15, 105, 255)": "2017",
-  "rgb(43, 87, 151)": "classic",
   "rgb(91, 51, 150)": "basic",
 };
 
@@ -95,7 +94,7 @@ describe("looks", () => {
   });
 
   it("paints unread dots without confusing unread detection", async () => {
-    await t.setSettings({ look: "before", unreadContrast: false });
+    await t.setSettings({ look: "classic", unreadContrast: false });
     await t.openMail();
     await t.expectState("dot-unread", "unread");
     assert.match(await t.cssOf("#dot-unread .dot span", "box-shadow"), /rgb\(15, 105, 255\)/);
@@ -104,13 +103,13 @@ describe("looks", () => {
   });
 
   it("leaves an email's own font alone", async () => {
-    await t.setSettings({ look: "before" });
+    await t.setSettings({ look: "classic" });
     await t.openMail();
     assert.ok(!(await t.css("body-ad", "font-family")).includes("Helvetica"));
   });
 
   it("switches off with the master toggle", async () => {
-    await t.setSettings({ look: "before", enabled: false });
+    await t.setSettings({ look: "classic", enabled: false });
     await t.openMail();
     assert.deepEqual(await readLook(), LOOKS.modern);
   });
@@ -123,6 +122,16 @@ describe("looks", () => {
     await t.setSettings({ classicFlatStyle: true, look: "modern" });
     await t.worker.eval("migrateLegacySettings()");
     assert.equal((await t.getSettings()).look, "modern");
+  });
+
+  it("keeps the look of anyone who chose it under its old name", async () => {
+    await t.openMail();
+    await t.setSettings({ ...DEFAULTS, look: "before" });
+    await t.settle();
+    assert.deepEqual(await readLook(), LOOKS.classic);
+    await t.setSettings({ ...DEFAULTS, look: "custom", colors: "classic" });
+    await t.settle();
+    assert.equal((await readLook()).colors, "2017");
   });
 
   it("carries over the v2.3.0 color switch", async () => {
@@ -144,7 +153,7 @@ describe("original light colors", () => {
     poll(async () => (await body()) === words, `body to be "${words}"`);
 
   it("shows old looks in Yahoo's light theme and puts dark back afterwards", async () => {
-    await t.setSettings({ look: "before" });
+    await t.setSettings({ look: "classic" });
     await t.openMail(DARK);
     await expectBody("uds-scope uds-color-mode-light light");
     await poll(async () => (await t.rootAttr("data-ymc-theme")) === "light", "light palette");
@@ -196,16 +205,16 @@ describe("surviving Yahoo updates", () => {
   });
 
   it("keeps every feature working when all main markers are renamed", async () => {
-    await t.setSettings({ look: "before" });
+    await t.setSettings({ look: "classic" });
     await t.openMail(RENAMED);
     await t.expectState("weight-unread", "unread");
     await t.expectState("attr-read", "read");
     assert.equal(await t.css("rail", "width"), "16px");
-    assert.deepEqual(await readLook(), LOOKS.before);
+    assert.deepEqual(await readLook(), LOOKS.classic);
   });
 
   it("reports what it found, what needed a backup, and what is missing", async () => {
-    await t.setSettings({ look: "before" });
+    await t.setSettings({ look: "classic" });
     const statuses = async () => {
       const { checks } = await t.health();
       return Object.fromEntries(checks.map(({ label, status }) => [label, status]));
@@ -238,12 +247,12 @@ describe("popup looks", () => {
     }));
 
   it("turns a preset into a custom look when one element changes", async () => {
-    await t.popup.eval(`document.querySelector('input[value="before"]').click()`);
-    await poll(async () => (await t.getSettings()).look === "before", "look saved");
+    await t.popup.eval(`document.querySelector('input[value="classic"]').click()`);
+    await poll(async () => (await t.getSettings()).look === "classic", "look saved");
     await poll(async () => (await checked(t.popup)).on.length === 4, "preset shown");
     await t.popup.eval(`document.getElementById("classicFont").click()`);
     await poll(async () => (await t.getSettings()).look === "custom", "custom saved");
-    const expected = LOOK_KEYS.filter((key) => LOOKS.before[key] === true && key !== "classicFont");
+    const expected = LOOK_KEYS.filter((key) => LOOKS.classic[key] === true && key !== "classicFont");
     await poll(async () => (await checked(t.popup)).look === "custom", "custom shown");
     assert.deepEqual((await checked(t.popup)).on, expected);
     assert.equal((await t.getSettings()).colors, "2017");
@@ -306,11 +315,17 @@ describe("updating in place", () => {
 
       await popup.eval(`setTimeout(() => document.getElementById("reloadBtn").click(), 50)`);
       // The address is an error page until the browser has loaded the extension again.
+      // A page opened too early is closed by the reload itself.
       const running = async () => {
-        popup = await open();
-        const version = await popup.eval("globalThis.chrome?.runtime?.getManifest?.().version");
-        if (version !== "99.0.0") await popup.close();
-        return version === "99.0.0";
+        try {
+          popup = await open();
+          const version = await popup.eval("globalThis.chrome?.runtime?.getManifest?.().version");
+          if (version === "99.0.0") return true;
+          await popup.close();
+        } catch (error) {
+          if (!/closed|No target|Session/.test(error.message)) throw error;
+        }
+        return false;
       };
       await poll(running, "the new version to run", 8000);
       assert.equal(await hidden(popup), true);

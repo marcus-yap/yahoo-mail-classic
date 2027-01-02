@@ -143,7 +143,7 @@ let lowest = Infinity;
 for (const [theme, selector, surface] of [
   ["light", ":root", [255, 255, 255]],
   ["dark", 'html[data-ymc-theme="dark"]', DARK_SURFACE],
-  ...["2017", "classic", "basic"].flatMap((name) => [
+  ...["2017", "basic"].flatMap((name) => [
     [`${name} light`, `html[data-ymc-colors="${name}"]`, [255, 255, 255]],
     [`${name} dark`, `html[data-ymc-theme="dark"][data-ymc-colors="${name}"]`, DARK_SURFACE],
   ]),

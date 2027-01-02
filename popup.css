@@ -213,12 +213,7 @@ input[type="range"] {
 
 .segments label {
   position: relative;
-  flex: 1 1 30%;
-}
-
-/* Two looks on the first line, three on the second */
-.segments label:nth-child(-n + 2) {
-  flex-basis: 45%;
+  flex: 1 1 0;
 }
 
 .segments input {
