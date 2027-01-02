@@ -29,7 +29,11 @@ const driver = spawn("geckodriver", ["--port", "4444"], { stdio: "ignore" });
 let session;
 
 async function call(method, route, body) {
-  const response = await fetch(DRIVER + route, { method, body: body && JSON.stringify(body) });
+  const response = await fetch(DRIVER + route, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
   const { value } = await response.json();
   if (value?.error) throw new Error(`${route}: ${value.message}`);
   return value;
