@@ -146,7 +146,7 @@ describe("master switch", () => {
     await poll(async () => (await t.css("rail", "width")) === "336px", "native rail");
     assert.equal(await t.css("ad", "display"), "block");
     await poll(async () => (await t.rowState("attr-unread")) === null, "row states cleared");
-    assert.equal(await t.worker.eval("chrome.action.getBadgeText({})"), "OFF");
+    await poll(async () => (await t.worker.eval("chrome.action.getBadgeText({})")) === "OFF", "paused badge");
     assert.equal(await t.rootAttr("data-ymc-colors"), null);
     await t.setSettings({ enabled: true });
     await t.expectState("attr-unread", "unread");

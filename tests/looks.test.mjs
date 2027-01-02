@@ -253,13 +253,19 @@ describe("popup", () => {
       const health = document.getElementById("health");
       health.hidden = false;
       health.textContent = "Can't find right rail, message rows, unread status. Yahoo may have changed its layout.";
-      return [...document.querySelectorAll('[role="tab"]')].map((tab) => {
-        tab.click();
-        return document.body.getBoundingClientRect().height;
+      // Each system has its own font, so also try one that is much wider.
+      return ["", "Verdana, 'DejaVu Sans'"].map((font) => {
+        document.body.style.fontFamily = font;
+        return [...document.querySelectorAll('[role="tab"]')].map((tab) => {
+          tab.click();
+          return document.body.getBoundingClientRect().height;
+        });
       });
     });
-    assert.equal(new Set(heights).size, 1, heights.join());
-    assert.ok(heights[0] <= 600, `popup is ${heights[0]}px tall`);
+    for (const sizes of heights) {
+      assert.equal(new Set(sizes).size, 1, sizes.join());
+      assert.ok(sizes[0] <= 600, `popup is ${sizes[0]}px tall`);
+    }
   });
 
   it("shows one tab at a time and moves between them with the arrow keys", async () => {

@@ -323,24 +323,25 @@ label.row {
 .swatches [value="contrast"] { --swatch: linear-gradient(135deg, #000000 50%, #ffffff 50%); }
 .swatches [value="yahoo"] { --swatch: linear-gradient(135deg, #7d2eff 50%, #f6f6f6 50%); }
 
-/* Details that can be combined */
+/* Details that can be combined. A grid stays at two lines whatever the font. */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
 .chips span {
   display: block;
   height: 28px;
-  padding: 0 12px;
+  font-size: 12px;
   line-height: 26px;
+  text-align: center;
+  white-space: nowrap;
   border: 1px solid var(--track);
   border-radius: 14px;
 }
 
 .chips input:checked + span {
-  font-weight: 600;
   color: var(--accent);
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
