@@ -2,6 +2,12 @@
 
 All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
 
+## [2.4.1] - 2027-01-02
+
+### Fixed
+- After the extension's files are updated, the popup now says that a reload is needed and offers a button for it. Before, it showed new looks that the still-running old version ignored.
+- The popup says to open or refresh Yahoo Mail when the page in front isn't connected to the extension.
+
 ## [2.4.0] - 2027-01-02
 
 ### Added

@@ -87,6 +87,10 @@ git clone https://github.com/marcus-yap/yahoo-mail-classic.git
 3. Click **Load unpacked** and select the cloned `yahoo-mail-classic` folder.
 4. Refresh Yahoo Mail (`https://mail.yahoo.com`).
 
+### Updating
+
+After pulling a new version, open the extension's popup and click **Reload now** (or use the reload icon on the extensions page), then refresh Yahoo Mail. Until then, the browser keeps running the old version.
+
 > **Tip:** For the highest message density, toggle the right rail off briefly and set **Yahoo Settings → Density → Compact**, then toggle it back on.
 
 ## Project Structure & Validation

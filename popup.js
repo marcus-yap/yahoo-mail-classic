@@ -32,13 +32,35 @@
     byId("status").textContent = settings.enabled ? "Active" : "Paused";
   }
 
+  /**
+   * An unpacked extension keeps running its old page code after its files are
+   * updated, while this popup already shows the new ones. Returns whether the
+   * files on disk are a different version from the one that is running.
+   */
+  async function renderOutdated() {
+    const onDisk = await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })
+      .then((response) => response.json())
+      .catch(() => null);
+    const outdated = Boolean(onDisk) && onDisk.version !== chrome.runtime.getManifest().version;
+    if (outdated) byId("newVersion").textContent = `v${onDisk.version}`;
+    byId("outdated").hidden = !outdated;
+    return outdated;
+  }
+
   /** Ask the mail page in front which parts of Yahoo's layout it can find. */
   async function renderHealth() {
     const box = byId("health");
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const health = tab && (await chrome.tabs.sendMessage(tab.id, { type: "ymc-health" }).catch(() => null));
     const { enabled } = await YMC.load();
-    box.hidden = !enabled || !health?.onMailPage || health.checks.length === 0;
+    if (!health) {
+      // Not Yahoo Mail, or a page opened before the extension was (re)loaded.
+      box.classList.remove("problem");
+      box.textContent = "Open or refresh Yahoo Mail to see your changes.";
+      box.hidden = !enabled;
+      return;
+    }
+    box.hidden = !enabled || !health.onMailPage || health.checks.length === 0;
     if (box.hidden) return;
 
     const labels = (status) =>
@@ -59,7 +81,7 @@
 
     await render();
     byId("lookDetails").open = lookRadios.some((r) => r.checked && r.value === "custom");
-    renderHealth();
+    if (!(await renderOutdated())) renderHealth();
     // Enable transitions only after the saved state is on screen.
     requestAnimationFrame(() => document.body.classList.add("ready"));
 
@@ -95,6 +117,8 @@
     YMC.save({ rightMarginPx: Number(marginInput.value) });
   });
 
+  byId("reloadBtn").addEventListener("click", () => chrome.runtime.reload());
+
   let resetTimer = 0;
   resetBtn.addEventListener("click", async () => {
     await YMC.save({ ...YMC.DEFAULTS });
@@ -108,7 +132,7 @@
   chrome.storage.onChanged.addListener((_changes, areaName) => {
     if (areaName !== "local") return;
     render();
-    renderHealth();
+    if (byId("outdated").hidden) renderHealth();
   });
 
   init();

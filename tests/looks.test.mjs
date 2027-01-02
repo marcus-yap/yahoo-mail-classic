@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
-import { poll } from "./browser.mjs";
-import { COLORS, DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, setup } from "./inbox.mjs";
+import { launch, poll } from "./browser.mjs";
+import { COLORS, DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, ROOT, setup } from "./inbox.mjs";
 
 const PART_IDS = { "right-rail": "rail", "left-rail": "novation-left-rail", header: "norrin-ybar-header",
   panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
@@ -220,5 +223,50 @@ describe("popup looks", () => {
     await page.call("Page.reload");
     await poll(async () => /can't find right rail/.test(await text()), "missing notice");
     await page.close();
+  });
+});
+
+describe("updating in place", () => {
+  it("says when the files are newer than the running version, and reloads", async () => {
+    await t.close(); // One browser at a time.
+    t = null;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ymc-ext-"));
+    let browser;
+    try {
+      for (const file of fs.readdirSync(ROOT).filter((f) => /\.(js|css|html|json)$/.test(f) || f === "icons")) {
+        fs.cpSync(path.join(ROOT, file), path.join(dir, file), { recursive: true });
+      }
+      browser = await launch(dir);
+      // Browsers disable a reloaded unpacked extension unless Developer mode is on,
+      // which anyone who used "Load unpacked" has already done.
+      const settings = await browser.open("chrome://extensions/");
+      await settings.eval("chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true })");
+      const open = () => browser.open(`chrome-extension://${browser.extensionId}/popup.html`);
+      const hidden = (page) => page.eval(`document.getElementById("outdated").hidden`);
+
+      let popup = await open();
+      await poll(() => popup.eval(`!document.getElementById("health").hidden`), "popup ready");
+      assert.equal(await hidden(popup), true);
+
+      const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+      fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify({ ...manifest, version: "99.0.0" }));
+      popup = await open();
+      await poll(async () => !(await hidden(popup)), "reload notice");
+      assert.match(await popup.eval(`document.getElementById("outdated").textContent`), /v99\.0\.0/);
+
+      await popup.eval(`setTimeout(() => document.getElementById("reloadBtn").click(), 50)`);
+      // The address is an error page until the browser has loaded the extension again.
+      const running = async () => {
+        popup = await open();
+        const version = await popup.eval("globalThis.chrome?.runtime?.getManifest?.().version");
+        if (version !== "99.0.0") await popup.close();
+        return version === "99.0.0";
+      };
+      await poll(running, "the new version to run", 8000);
+      assert.equal(await hidden(popup), true);
+    } finally {
+      await browser?.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

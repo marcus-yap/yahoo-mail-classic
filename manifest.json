@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Yahoo Mail Classic Enhancer",
   "short_name": "YM Classic",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "minimum_chrome_version": "111",
   "homepage_url": "https://github.com/marcus-yap/yahoo-mail-classic",
   "description": "A cleaner, higher-contrast Yahoo Mail: hide the right rail, make unread mail stand out, and remove ads, AI cards, and upsells.",
