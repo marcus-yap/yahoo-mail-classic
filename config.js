@@ -1,26 +1,37 @@
-/* Settings shared by the content script, popup, and service worker. */
+/* Settings shared by the content scripts, popup, and background script. */
 (function (scope) {
   "use strict";
 
   const DEFAULTS = Object.freeze({
     enabled: true,
+
+    // Layout
+    rowSize: "compact",
     hideRightRail: true,
     rightMarginPx: 16,
-    unreadContrast: true,
-    hideClutter: true,
 
-    // A named preset from LOOKS, or "custom" to use the switches below.
-    look: "modern",
+    // List and reading
+    unreadStyle: "bold",
+    clearSidebar: true,
+    dayDivider: true,
+    showAddresses: false,
+    emailTextPct: 100,
+
+    // Clean-up
+    hideClutter: true,
+    hideExtras: true,
+
+    // A named preset from LOOKS, or "custom" to use the options below it.
+    look: "classic",
     // Show old looks in their original light colors even if Yahoo is set to dark.
     lightLooks: true,
-    squarePanels: false,
-    rowDividers: false,
-    hideAvatars: false,
-    classicFont: false,
+    squarePanels: true,
+    rowDividers: true,
+    hideAvatars: true,
+    classicFont: true,
     linkSubjects: false,
-    colors: "yahoo",
+    colors: "2017",
   });
-  const MAX_MARGIN_PX = 48;
 
   const LOOK_KEYS = Object.freeze([
     "squarePanels",
@@ -30,36 +41,51 @@
     "linkSubjects",
     "colors",
   ]);
-  const COLORS = Object.freeze(["yahoo", "2017", "basic"]);
   const defineLook = (colors, switches) => ({
     ...Object.fromEntries(LOOK_KEYS.map((key) => [key, switches.includes(key)])),
     colors,
   });
   const PLAIN = ["squarePanels", "rowDividers", "hideAvatars", "classicFont"];
   const LOOKS = Object.freeze({
-    modern: defineLook("yahoo", []),
     classic: defineLook("2017", PLAIN),
     basic: defineLook("basic", PLAIN),
+    modern: defineLook("yahoo", []),
+  });
+
+  /** Every allowed value of the settings that are a choice. */
+  const CHOICES = Object.freeze({
+    rowSize: ["compact", "cozy", "yahoo"],
+    unreadStyle: ["bold", "highlight", "off"],
+    look: [...Object.keys(LOOKS), "custom"],
+    colors: ["yahoo", "2017", "basic", "ocean", "forest", "rose", "contrast"],
+  });
+
+  /** Inclusive limits of the settings that are a number. */
+  const RANGES = Object.freeze({
+    rightMarginPx: [0, 48],
+    emailTextPct: [80, 150],
   });
 
   /** Turn whatever is in storage into a complete, valid settings object. */
   function normalize(stored) {
     const settings = {};
     for (const [key, fallback] of Object.entries(DEFAULTS)) {
-      const value = stored?.[key];
-      settings[key] = typeof value === typeof fallback ? value : fallback;
+      let value = stored?.[key];
+      // Until v2.6.0 the classic look was called "before".
+      if (key === "look" && value === "before") value = "classic";
+
+      if (key in CHOICES) {
+        settings[key] = CHOICES[key].includes(value) ? value : fallback;
+      } else if (key in RANGES) {
+        const [min, max] = RANGES[key];
+        settings[key] =
+          typeof value === "number" && Number.isFinite(value)
+            ? Math.max(min, Math.min(max, Math.round(value)))
+            : fallback;
+      } else {
+        settings[key] = typeof value === "boolean" ? value : fallback;
+      }
     }
-    const margin = settings.rightMarginPx;
-    settings.rightMarginPx = Number.isFinite(margin)
-      ? Math.max(0, Math.min(MAX_MARGIN_PX, Math.round(margin)))
-      : DEFAULTS.rightMarginPx;
-    // Until v2.6.0 this look was called "before", and "classic" was the 2001 design.
-    if (settings.look === "before") settings.look = "classic";
-    if (settings.colors === "classic") settings.colors = "2017";
-    if (settings.look !== "custom" && !Object.hasOwn(LOOKS, settings.look)) {
-      settings.look = DEFAULTS.look;
-    }
-    if (!COLORS.includes(settings.colors)) settings.colors = DEFAULTS.colors;
     return settings;
   }
 
@@ -73,10 +99,11 @@
 
   scope.YMC = Object.freeze({
     DEFAULTS,
-    MAX_MARGIN_PX,
+    CHOICES,
+    RANGES,
     LOOK_KEYS,
     LOOKS,
-    COLORS,
+    normalize,
     resolveLook,
     load: async () => normalize(await chrome.storage.local.get(Object.keys(DEFAULTS))),
     save: (patch) => chrome.storage.local.set(patch),

@@ -1,5 +1,5 @@
 /*
- * Yahoo Mail Classic Enhancer — Content Script
+ * Yahoo Mail Classic Look — Content Script
  *
  * Mirrors settings onto <html> as data-ymc-* attributes, marks the parts of the
  * page listed in parts.js, and tags each message row as unread or read from
@@ -14,10 +14,14 @@
   const PART = "data-ymc-part";
   const STATE = "data-ymc-state";
   const PROBE = "data-ymc-probe";
+  const DAY = "data-ymc-day";
+  const MAX_ONE_LINE_PX = 60; // Yahoo's one-line rows are 44px, its others 84px.
   const THEME_INTERVAL_MS = 400;
 
   // Kept in step with the selectors in classic-ui.css by scripts/validate.mjs.
-  const AVATAR = 'div:has(> [role="checkbox"]) + div:has(img, svg)';
+  // The [id^="email-"] guard keeps both from ever matching a row's own text.
+  const AVATAR =
+    ':is([data-test-id="avatar-search-by-sender"], div:has(> [role="checkbox"]) + div:has(img, svg)):not(:has([id^="email-"]))';
   const HEADER_PIECES = "#ybar-logo, #ybar-inserted-content";
 
   const root = document.documentElement;
@@ -32,15 +36,19 @@
 
   const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+  /** Everything classic-ui.css needs to know, as attributes on <html>. */
   function applyRootAttributes() {
-    setAttr(root, "data-ymc-enabled", String(settings.enabled));
-    setAttr(root, "data-ymc-hide-right-rail", String(settings.hideRightRail));
-    setAttr(root, "data-ymc-unread-contrast", String(settings.unreadContrast));
-    setAttr(root, "data-ymc-hide-clutter", String(settings.hideClutter));
-    for (const [key, on] of Object.entries(YMC.resolveLook(settings))) {
-      setAttr(root, `data-ymc-${kebab(key)}`, String(on));
+    const { enabled } = settings;
+    const styled = { ...settings, ...YMC.resolveLook(settings) };
+    for (const key of Object.keys(YMC.DEFAULTS)) {
+      if (key === "enabled" || key === "look" || key in YMC.RANGES) continue;
+      const name = `data-ymc-${kebab(key)}`;
+      if (enabled) setAttr(root, name, String(styled[key]));
+      else root.removeAttribute(name);
     }
+    setAttr(root, "data-ymc-enabled", String(enabled));
     root.style.setProperty("--ymc-right-margin", `${settings.rightMarginPx}px`);
+    root.style.setProperty("--ymc-email-zoom", String(settings.emailTextPct / 100));
   }
 
   /* ------------------------------------------------------------------------
@@ -194,7 +202,7 @@
     for (const row of rows) {
       // Hidden rows look "read" because nothing in them is visible; they are
       // rescanned when the attribute change that reveals them is observed.
-      if (!row.isConnected || row.getClientRects().length === 0) continue;
+      if (row.getClientRects().length === 0) continue;
       const state = readExplicitState(row);
       if (state) states.set(row, state);
       else unsure.push(row);
@@ -212,6 +220,30 @@
     }
 
     for (const [row, state] of states) setAttr(row, STATE, state);
+    markDayBreaks(rows);
+  }
+
+  /* ------------------------------------------------------------------------
+     List shape: one-line rows, and where today's messages end
+     ------------------------------------------------------------------------ */
+
+  // Yahoo shows a clock time for today and a date for anything older.
+  const isToday = (row) =>
+    /\d[:.]\d\d(?![.\d])/.test(row?.querySelector('[id^="email-date-"]')?.textContent ?? "");
+
+  function markDayBreaks(rows) {
+    for (const row of rows) {
+      const above = row.closest("li")?.previousElementSibling?.querySelector(ROW);
+      const isBreak = Boolean(above) && isToday(above) && !isToday(row);
+      if (isBreak) setAttr(row, DAY, "earlier");
+      else if (row.hasAttribute(DAY)) row.removeAttribute(DAY);
+    }
+  }
+
+  function markListShape(rows) {
+    const row = rows[0];
+    if (!row?.offsetHeight) return;
+    setAttr(root, "data-ymc-rows", row.offsetHeight <= MAX_ONE_LINE_PX ? "one-line" : "tall");
   }
 
   /* ------------------------------------------------------------------------
@@ -236,11 +268,13 @@
 
   function trackRows(rows) {
     for (const row of rows) setAttr(row, PART, "row");
-    if (needsRowStates()) scheduleScan(rows);
+    scheduleScan(rows);
   }
 
   const needsRowStates = () =>
-    settings.unreadContrast || YMC.resolveLook(settings).colors !== "yahoo";
+    settings.unreadStyle !== "off" ||
+    settings.dayDivider ||
+    YMC.resolveLook(settings).colors !== "yahoo";
 
   /* ------------------------------------------------------------------------
      Health check: which parts the features in use can still find
@@ -263,7 +297,7 @@
       check(PARTS.header.label, document.querySelector(HEADER_PIECES) ? partStatus("header") : "missing");
     }
     if (wantsLight()) check("Light theme", detectTheme() === "light" ? "ok" : "missing");
-    if (look.classicFont) checkPart("left-rail");
+    if (look.classicFont || settings.clearSidebar) checkPart("left-rail");
     if (look.colors === "basic") checkPart("toolbar");
 
     // An empty folder has no rows to check; unlabeled subjects mean they moved.
@@ -273,6 +307,9 @@
     );
     if (rows.length || listHasItems) {
       checkPart("row");
+      if (settings.rowSize !== "yahoo" && root.getAttribute("data-ymc-rows") === "one-line") {
+        checkPart("list");
+      }
       if (rows.length && needsRowStates()) {
         const explicit = rows.some((row) => readExplicitState(row));
         check("Unread status", explicit ? "ok" : rows.some(readWeightState) ? "backup" : "missing");
@@ -304,8 +341,11 @@
     scanScheduled = true;
     requestAnimationFrame(() => {
       scanScheduled = false;
-      if (observer) classifyRows(dirtyRows);
+      const rows = [...dirtyRows].filter((row) => row.isConnected);
       dirtyRows.clear();
+      if (!observer) return;
+      markListShape(rows);
+      if (needsRowStates()) classifyRows(rows);
     });
   }
 
@@ -374,7 +414,41 @@
   }
 
   function clearRowStates() {
-    for (const row of document.querySelectorAll(`[${STATE}]`)) row.removeAttribute(STATE);
+    for (const row of document.querySelectorAll(`[${STATE}], [${DAY}]`)) {
+      row.removeAttribute(STATE);
+      row.removeAttribute(DAY);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Middle-click opens a message in a new tab, as links normally do
+     ------------------------------------------------------------------------ */
+
+  function messageUrl(row) {
+    const id = row
+      .querySelector('[id^="email-subject-"]:not([id*="snippet"])')
+      ?.id.replace("email-subject-", "");
+    if (!/^[\w-]+$/.test(id ?? "")) return null;
+    // The only addresses Yahoo opens directly to a message; other pages have none.
+    const list = location.pathname.startsWith("/n/inbox")
+      ? "/n/list/listFilter=ALL_INBOX"
+      : /^\/n\/list\/[^/]+/.exec(location.pathname)?.[0];
+    return list ? `${location.origin}${list}/messages/${id}` : null;
+  }
+
+  function onMiddleClick(event) {
+    if (event.button !== 1 || !settings.enabled || !event.isTrusted) return;
+    const row = event.target.closest?.(ROW);
+    const url = row && !event.target.closest("a, button") && messageUrl(row);
+    if (!url) return;
+    event.preventDefault(); // On mousedown, this stops autoscroll.
+    if (event.type !== "auxclick") return;
+    event.stopPropagation();
+    const link = document.createElement("a");
+    link.href = url;
+    link.rel = "noopener";
+    // A modified click opens a background tab, like middle-clicking a link.
+    link.dispatchEvent(new MouseEvent("click", { ctrlKey: true, metaKey: true, cancelable: true }));
   }
 
   /* ------------------------------------------------------------------------
@@ -397,11 +471,11 @@
     apply();
   }
 
-  // Start with defaults so parts are marked before first paint, then load.
-  apply();
   sync();
   chrome.storage.onChanged.addListener((_changes, areaName) => {
     if (areaName === "local") sync();
   });
   darkScheme.addEventListener("change", scheduleThemeSync);
+  document.addEventListener("mousedown", onMiddleClick, true);
+  document.addEventListener("auxclick", onMiddleClick, true);
 })();

@@ -2,9 +2,10 @@ name: Validate Extension
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,16 +15,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Run extension validation checks
+      - name: Validate files, contrast, and popup
         run: node scripts/validate.mjs
+      - name: Test in Chrome
+        run: node --test --test-concurrency=1
 
-      - name: Run end-to-end tests in Chrome
-        run: node --test
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build store packages
+        run: node scripts/package.mjs --unpacked
+      - name: Check against Firefox add-on rules
+        run: npx --yes addons-linter@7 dist/firefox.zip
+      - name: Test in Firefox
+        run: node scripts/firefox-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-packages
+          path: dist/*.zip

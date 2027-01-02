@@ -7,12 +7,14 @@ import { launch, poll } from "./browser.mjs";
 export const ROOT = path.resolve(import.meta.dirname, "..");
 export const FIXTURE = fs.readFileSync(path.join(ROOT, "tests/fixture.html"), "utf8");
 
+export const MOCK = fs.readFileSync(path.join(ROOT, "tests/mock-yahoo.html"), "utf8");
+
 const sandbox = vm.createContext({});
 for (const file of ["config.js", "parts.js"]) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), sandbox, { filename: file });
 }
 // Copied out of the sandbox so deepEqual sees ordinary objects.
-export const { DEFAULTS, LOOK_KEYS, LOOKS, COLORS } = JSON.parse(JSON.stringify(sandbox.YMC));
+export const { DEFAULTS, LOOK_KEYS, LOOKS, CHOICES } = JSON.parse(JSON.stringify(sandbox.YMC));
 export const PARTS = JSON.parse(JSON.stringify(sandbox.YMC_PARTS));
 
 export async function setup() {
@@ -40,9 +42,9 @@ async function connect(browser) {
     getSettings: () => popup.eval("chrome.storage.local.get()"),
 
     /** Load the mock inbox fresh; every open page is answered with `html`. */
-    async openMail(html = FIXTURE) {
+    async openMail(html = FIXTURE, url = "https://mail.yahoo.com/n/inbox/all") {
       await t.mail?.close();
-      t.mail = await browser.open("https://mail.yahoo.com/n/inbox/all", html);
+      t.mail = await browser.open(url, html);
       await t.settle();
     },
     css: (id, prop) =>

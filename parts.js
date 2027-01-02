@@ -64,6 +64,13 @@
         "div:has(> div > #inbox-category-tab-list)",
       ],
     },
+    list: {
+      label: "Message list",
+      selectors: [
+        '[data-test-id="virtual-list"]',
+        'div:has(> ul[role="list"] > li > [role="link"])',
+      ],
+    },
     row: {
       label: "Message rows",
       many: true,

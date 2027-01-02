@@ -1,6 +1,30 @@
 # Changelog
 
-All notable changes to **Yahoo Mail Classic Enhancer** are documented in this file.
+All notable changes to **Yahoo Mail Classic Look** are documented in this file.
+
+## [3.0.0] - 2027-01-02
+
+First version prepared for the public, now named **Yahoo Mail Classic Look**.
+
+### Added
+- **One-click classic layout:** switches on Yahoo's own one-line message list and full folder sidebar, which are hidden in two unrelated places. It remembers your previous layout and can restore it.
+- **Row height:** Compact (32px) and Cozy (38px) rows, next to Yahoo's 44px. Scrolling and loading keep working because the list is zoomed rather than resized.
+- **Classic bold** unread style: strong black unread rows with a clear dot, and read rows that recede. This is the new default. The tinted style is now called Highlight.
+- Clearer folder names, with unread counts that stand out.
+- A line where today's messages end, sender addresses in the list, and an email text size setting.
+- Middle-click opens an inbox message in a background tab.
+- Themes: Ocean, Forest, Rose, and High contrast.
+- Hides "Go ad-free", "Give feedback", the Home link, category labels on rows, and Yahoo's affiliate "Visit site" button in emails.
+- Firefox support, store packages (`scripts/package.mjs`), store images, and a privacy policy.
+
+### Fixed
+- Ad rules now use the names found in Yahoo Mail's own code. Five kinds of ad slot were missed before.
+- Hide avatars could hide a message's subject in the one-line layout when its row contained an icon.
+- The popup no longer points to a density setting that Yahoo doesn't have.
+
+### Changed
+- The toolbar icon shows a badge only while the extension is paused.
+- Requires Chrome or Edge 128, or Firefox 140.
 
 ## [2.6.0] - 2027-01-02
 

@@ -1,32 +1,18 @@
-importScripts("config.js");
+// Chrome and Edge run this as a service worker; Firefox loads config.js itself.
+if (typeof importScripts === "function") importScripts("config.js");
 
-// v2.0.0 switches that were dropped in v2.1.0 and returned as looks in v2.3.0.
-// The v2.3.0 color switch became a choice of colors in v2.4.0.
-const LEGACY_KEYS = ["classicFlatStyle", "compactChrome", "classicColors"];
+// Settings that earlier versions stored under other names.
+const LEGACY_KEYS = ["classicFlatStyle", "compactChrome", "classicColors", "unreadContrast"];
 
-/** Carry replaced settings over to their current equivalents. */
-async function migrateLegacySettings() {
-  const { classicFlatStyle, classicColors, look, colors } = await chrome.storage.local.get([
-    "classicFlatStyle",
-    "classicColors",
-    "look",
-    "colors",
-  ]);
-  if (classicColors === true && colors === undefined) await YMC.save({ colors: "2017" });
-  if (classicFlatStyle === true && look === undefined) {
-    await YMC.save({ look: "custom", squarePanels: true, rowDividers: true });
-  }
-  await chrome.storage.local.remove(LEGACY_KEYS);
-}
-
+/** Mark the icon only while paused, so that it stays quiet when all is well. */
 async function syncBadge() {
   const { enabled } = await YMC.load();
   await Promise.all([
-    chrome.action.setBadgeText({ text: enabled ? "ON" : "OFF" }),
-    chrome.action.setBadgeBackgroundColor({ color: enabled ? "#15803d" : "#64748b" }),
+    chrome.action.setBadgeText({ text: enabled ? "" : "OFF" }),
+    chrome.action.setBadgeBackgroundColor({ color: "#64748b" }),
     chrome.action.setBadgeTextColor({ color: "#ffffff" }),
     chrome.action.setTitle({
-      title: `Yahoo Mail Classic Enhancer: ${enabled ? "Active" : "Paused"}`,
+      title: `Yahoo Mail Classic Look${enabled ? "" : " (paused)"}`,
     }),
   ]);
 }
@@ -37,7 +23,7 @@ async function toggleEnabled() {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  await migrateLegacySettings();
+  await chrome.storage.local.remove(LEGACY_KEYS);
   await syncBadge();
 });
 

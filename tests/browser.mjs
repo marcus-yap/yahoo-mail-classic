@@ -181,6 +181,8 @@ export async function launch(extensionDir) {
       });
       await page.call("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
     }
+    // Background tabs get no animation frames, and the extension scans on those.
+    await page.call("Page.bringToFront");
     await page.call("Page.navigate", { url });
     await poll(
       () => page.eval(`location.href !== "about:blank" && document.readyState === "complete"`),
@@ -197,6 +199,12 @@ export async function launch(extensionDir) {
     return attach(target.targetId);
   }
 
+  /** Addresses of all open pages. */
+  async function pageUrls() {
+    const { targetInfos } = await send("Target.getTargets");
+    return targetInfos.filter((target) => target.type === "page").map((target) => target.url);
+  }
+
   async function close() {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = new Promise((r) => child.once("exit", r));
@@ -209,7 +217,7 @@ export async function launch(extensionDir) {
 
   try {
     const { id } = await send("Extensions.loadUnpacked", { path: extensionDir });
-    return { extensionId: id, open, serviceWorker, close };
+    return { extensionId: id, open, serviceWorker, pageUrls, close };
   } catch (error) {
     await close();
     throw error;

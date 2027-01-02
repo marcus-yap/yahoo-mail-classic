@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  A small working stand-in for Yahoo Mail: list and split layouts, both sidebars, the
+  Appearance settings page, and a virtualized message list. Structure, hooks, sizes, and
+  colors follow the live page as of 2027-01-02. Every name and message is made up.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mock Yahoo Mail</title>
+    <style>
+      body { --page: #f6f6f6; --surface: #fff; --fg: #1d1d1d; --soft: #626262; --line: rgba(0, 0, 0, 0.08); --accent: #7d2eff; --on: #fff; }
+      body.dark { --page: #131313; --surface: #323232; --fg: #f0eff3; --soft: #949494; --line: rgba(255, 255, 255, 0.08); --accent: #b080ff; --on: #1d1d1d; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 400 14px system-ui, sans-serif; background: var(--page); color: var(--fg); }
+      button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+      a { color: inherit; text-decoration: none; }
+      ul { list-style: none; margin: 0; padding: 0; }
+      #mail-app-component-container { display: grid; grid-template: 74px 1fr / auto 1fr auto; gap: 16px 0; height: 100vh; padding-bottom: 18px; background: var(--page); }
+      .spacer { grid-column: 1 / -1; }
+      header { position: absolute; inset: 0 0 auto; height: 64px; }
+      #ybar-inner-wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 32px; }
+      #ybar-logo svg { display: block; fill: var(--accent); }
+      #mail-search { width: 420px; height: 40px; margin-left: 40px; padding: 10px 18px; border-radius: 20px; background: var(--surface); color: var(--soft); }
+      .left, [role="toolbar"], #ybar-inserted-content { display: flex; align-items: center; gap: 14px; }
+      .pill { padding: 10px 16px; border-radius: 20px; background: var(--surface); }
+      nav { display: flex; }
+      .collapsed { width: 120px; padding-left: 32px; }
+      .collapsed button { display: block; width: 56px; height: 48px; margin-bottom: 16px; border-radius: 20%; font-size: 11px; color: var(--soft); }
+      .collapsed .compose { height: 56px; border-radius: 50%; background: var(--accent); }
+      .expanded { width: 228px; padding-left: 32px; }
+      .expanded .compose { width: 196px; height: 56px; margin-bottom: 16px; border-radius: 28px; background: var(--accent); color: var(--on); font-weight: 700; }
+      .item { display: flex; align-items: center; width: 183px; height: 32px; margin-bottom: 2px; padding: 0 8px 0 16px; border-radius: 16px; color: var(--soft); }
+      .item.current { background: rgba(128, 128, 128, 0.2); }
+      .item a { flex: 1; }
+      .badge-box, .badge { width: 16px; height: 16px; font-size: 11px; text-align: center; }
+      .divider { width: 32px; margin-left: -32px; }
+      .panel { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; }
+      .toolbar { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+      .toolbar [role="tab"] { margin-right: 16px; }
+      .toolbar [role="tab"] div:last-child { height: 4px; margin-top: 8px; }
+      .toolbar [aria-selected="true"] div:last-child { background: var(--accent); }
+      main { flex: 1; min-height: 0; display: flex; background: var(--surface); }
+      .pane, .container { height: 100%; }
+      .full { width: 100%; }
+      .split { width: 296px; border-right: 1px solid var(--line); }
+      .vlist { position: relative; height: 100%; overflow-y: auto; }
+      .vlist ul { position: relative; }
+      .vlist li { position: absolute; left: 0; right: 0; }
+      .row { position: relative; display: flex; background: var(--surface); box-shadow: inset 0 -1px 0 0 var(--line); cursor: pointer; }
+      .row:hover { background: var(--page); }
+      .one { align-items: center; gap: 16px; height: 44px; padding: 10px 16px 10px 24px; }
+      .one .lead { display: flex; align-items: center; flex: 0 0 240px; gap: 0; }
+      .one .who { width: 160px; margin-left: 8px; }
+      .one .what { flex: 1; min-width: 0; display: flex; align-items: center; }
+      .one .text { flex: 1; min-width: 0; display: flex; gap: 8px; }
+      .one .when { flex: 0 0 90px; text-align: right; }
+      .one .who { flex: none; }
+      .tall { gap: 6px; height: 84px; padding: 12px 10px 12px 8px; }
+      .tall .lead { display: flex; flex: 0 0 48px; }
+      .tall .body { flex: 1; min-width: 0; }
+      .tall .line { display: flex; justify-content: space-between; }
+      [id^="email-sender-"], [id^="email-subject-"]:not(.sr), [id^="email-snippet-"] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 20px; }
+      [id^="email-snippet-"] { flex: 1; color: var(--soft); }
+      .chip, [id^="email-date-"] { flex: none; white-space: nowrap; }
+      .chip { margin-right: 8px; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: rgba(125, 46, 255, 0.15); }
+      .b24 { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+      .box { width: 16px; height: 16px; border: 1.5px solid var(--soft); border-radius: 3px; }
+      .dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      .dot.off { visibility: hidden; }
+      .face { width: 24px; height: 24px; border-radius: 50%; }
+      .unread { font-weight: 600; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+      section.rail { width: 336px; padding: 0 16px; }
+      .settings { padding: 40px; }
+    </style>
+  </head>
+  <body class="uds-scope uds-color-mode-light" data-color-scheme="light">
+    <div id="mail-app-container"><div data-test-id="mail-app" id="app"><div id="mail-app-component-container"></div></div></div>
+    <script>
+      const PEOPLE = [
+        ["Maya Lindqvist", "maya@lindqvist.example", "Lunch on Thursday?", "I found a new noodle place near the station and would love to try it"],
+        ["City Library", "notices@library.example", "Your reserved book is ready", "The title you requested is waiting at the front desk until Saturday"],
+        ["Tom Okafor", "tom.okafor@example.com", "Photos from the hike", "Finally sorted through them all, the ridge ones came out best"],
+        ["Northwind Energy", "billing@northwind.example", "Your December statement", "Your bill is ready to view and will be collected on the 14th"],
+        ["Priya Raman", "priya@raman.example", "Re: Garden plans", "Yes to the raised beds, and I think we have room for a small pond too"],
+        ["Harbour Dental", "hello@harbourdental.example", "Appointment reminder", "We look forward to seeing you on Tuesday at 10:30"],
+        ["Elena Petrova", "elena@petrova.example", "Recipe you asked for", "The secret is letting the dough rest overnight, everything else is easy"],
+        ["Weekend Runners", "club@runners.example", "Sunday route and start time", "We meet by the east gate at eight, the loop is about nine kilometres"],
+      ];
+      const params = new URLSearchParams(location.search);
+      const store = (key, fallback) => params.get(key) ?? localStorage.getItem(key) ?? fallback;
+      const state = { layout: Number(store("layout", 1)), sidebar: store("sidebar", "collapsed"), dark: store("dark", "0") === "1" };
+      const TOTAL = 200;
+      const messages = Array.from({ length: TOTAL }, (_, i) => {
+        const [name, address, subject, snippet] = PEOPLE[i % PEOPLE.length];
+        const date = i < 5 ? `${9 - i}:${15 + i * 7} am` : i < 60 ? `${Math.max(1, 31 - (i >> 1))} Dec` : "14/11/2026";
+        return { id: `00_${5000 - i}`, name, address, subject, snippet, date, unread: [0, 2, 6, 9].includes(i), clip: i % 7 === 3 };
+      });
+      const face = (i) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><circle cx='12' cy='12' r='12' fill='hsl(${(i * 67) % 360} 45%25 45%25)'/></svg>`;
+      const dot = (m) => `<div class="b24" data-test-id="unread-indicator">${m.unread ? '<button type="button" class="b24"><span class="dot"></span></button>' : '<span class="dot off"></span>'}</div>`;
+      const status = (m) => (m.unread ? `<span class="sr" id="unread-message-status-${m.id}">Unread message</span>` : "");
+      const weight = (m) => (m.unread ? "unread" : "");
+      const clip = (m) => (m.clip ? '<svg data-test-id="attachment-icon" width="16" height="16"><path d="M5 2v9a3 3 0 0 0 6 0V4" fill="none" stroke="currentColor"/></svg>' : "");
+
+      const oneLine = (m, i) => `<div class="row one" data-test-id="message-list-item" role="link" tabindex="-1" data-id="${m.id}">
+        <div class="lead"><span class="b24" role="checkbox" aria-checked="false"><svg class="box" width="16" height="16"></svg></span>${dot(m)}<div class="b24" data-test-id="avatar-search-by-sender"><div><img class="face" alt="" src="${face(i)}" /></div></div>${status(m)}<div class="who ${weight(m)}"><div id="email-sender-${m.id}" title="${m.address}">${m.name}</div></div></div>
+        <div class="what"><div><div><div class="chip"><span>Primary</span></div></div></div><div class="text ${weight(m)}"><span class="sr" id="email-subject-snippet-${m.id}">${m.subject}</span><div id="email-subject-${m.id}">${m.subject}</div><div>-</div><div id="email-snippet-${m.id}">${m.snippet}</div></div>${clip(m)}</div>
+        <div class="when ${weight(m)}"><div id="email-date-${m.id}">${m.date}</div></div></div>`;
+      const tall = (m, i) => `<div class="row tall" data-test-id="message-list-item" role="link" tabindex="-1" data-id="${m.id}">
+        <div class="lead">${dot(m)}<div style="display:none"><span role="checkbox" aria-checked="false"><svg width="18" height="18"></svg></span></div><div class="b24"><div><div title="x" aria-hidden="true"><img class="face" alt="" src="${face(i)}" /></div></div></div>${status(m)}</div>
+        <div class="body ${weight(m)}"><div class="line"><div style="display:flex;min-width:0"><div style="min-width:0"><div id="email-sender-${m.id}" title="${m.address}">${m.name}</div></div><div class="chip" aria-hidden="false"><span>Primary</span></div></div><div id="email-date-${m.id}">${m.date}</div></div>
+        <div><span class="sr" id="email-subject-snippet-${m.id}">${m.subject}</span><div id="email-subject-${m.id}">${m.subject}</div><div><div id="email-snippet-${m.id}">${m.snippet}</div></div></div></div></div>`;
+
+      const folders = ["Inbox", "Unread", "Starred", "Sent", "Drafts", "Scheduled", "Deleted items", "Spam", "Archive"];
+      const sidebar = () => state.sidebar === "expanded"
+        ? `<div class="expanded" data-test-id="expanded-left-rail"><button type="button" class="compose" data-test-id="left-rail-Compose-icon">New message</button><ul data-test-id="navigable-list">${folders.map((f, i) => `<li><div class="item ${i ? "" : "current"}" data-test-id="menu-list-item"><a data-test-id="menu-list-item-link" role="button"><div>${f}</div></a><div class="badge-box"><div class="badge" data-test-id="badge">${i ? "" : '<span style="display:block;width:16px;background:var(--accent);border-radius:8px">4</span>'}</div></div></div></li>`).join("")}</ul></div>`
+        : `<div class="collapsed" data-test-id="collapsed-left-rail"><button type="button" class="compose" data-test-id="left-rail-Compose-icon"><svg width="24" height="24"></svg></button>${["Inbox", "Sent", "Drafts", "Folder"].map((f) => `<button type="button" data-test-id="left-rail-${f}-icon">${f}</button>`).join("")}</div>`;
+
+      const settingsPage = () => `<div class="settings" role="tabpanel"><h2>Appearance</h2>${[["themeMode", ["Light", "Dark", "Device"], 2], ["messageLayout", ["List", "Right", "Bottom"], state.layout]].map(([name, labels, on]) => `<div role="radiogroup">${labels.map((label, i) => `<label><input type="radio" name="${name}" ${i === on ? "checked" : ""} />${label}</label>`).join("")}</div>`).join("")}</div>`;
+      const inbox = () => {
+        const list = '<div data-test-id="virtual-list-container" class="container"><div data-test-id="virtual-list" class="vlist" id="scroller"><ul role="list"></ul></div></div>';
+        return `<div class="toolbar" id="toolbar" data-test-id="message-list-toolbar"><div role="navigation"><div id="inbox-category-tab-list" role="tablist">${["All", "Primary", "Offers", "Social", "Newsletters"].map((t, i) => `<button type="button" role="tab" aria-selected="${!i}"><div>${t}</div><div></div></button>`).join("")}</div></div><div data-test-id="popover-container"><button type="button" aria-label="Preferences"><svg width="16" height="16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor"/></svg></button></div></div>
+        <main data-test-id="mail-reader-container" id="mail-reader-container" role="main">${state.layout === 0 ? `<div class="full pane" data-test-id="full-pane">${list}</div>` : `<div data-test-id="resizable-view" style="display:flex;width:100%"><div class="split pane" data-test-id="resizable-view-left-pane">${list}</div><div data-test-id="resizable-view-right-pane"></div></div>`}</main>`;
+      };
+
+      function renderList() {
+        const scroller = document.getElementById("scroller");
+        if (!scroller) return;
+        const height = state.layout === 0 ? 44 : 84;
+        const list = scroller.firstElementChild;
+        list.style.height = `${TOTAL * height}px`;
+        let drawn = "";
+        const draw = () => {
+          const first = Math.max(0, Math.floor(scroller.scrollTop / height) - 3);
+          const last = Math.min(TOTAL, Math.ceil((scroller.scrollTop + scroller.clientHeight) / height) + 3);
+          if (drawn === `${first}-${last}`) return;
+          drawn = `${first}-${last}`;
+          list.innerHTML = messages.slice(first, last).map((m, k) => `<li style="top: ${(first + k) * height}px">${(height === 44 ? oneLine : tall)(m, first + k)}</li>`).join("");
+        };
+        scroller.addEventListener("scroll", draw);
+        new ResizeObserver(draw).observe(scroller);
+        draw();
+      }
+
+      function render() {
+        document.body.classList.toggle("dark", state.dark);
+        document.body.classList.toggle("uds-color-mode-dark", state.dark);
+        document.body.classList.toggle("uds-color-mode-light", !state.dark);
+        document.body.dataset.colorScheme = state.dark ? "dark" : "light";
+        document.getElementById("mail-app-component-container").innerHTML = `
+          <div class="spacer"><header data-test-id="novation-ybar-header" id="norrin-ybar-header"><div id="ybar" role="banner"><div id="ybar-inner-wrap"><div class="left"><a id="ybar-logo" href="#"><svg width="110" height="22"><text y="18" font-size="21" font-weight="800">yourmail</text></svg></a><div id="mail-search">Search your mailbox</div></div>
+          <div role="toolbar"><div id="ybar-inserted-content"><button type="button" id="feedback">Give feedback</button><a class="pill" id="adfree" href="https://mail.yahoo.com/plus/en/mail">Go ad-free</a></div><div><a class="pill" id="home" href="https://www.yahoo.com/">Home</a></div></div></div></div></header></div>
+          <nav data-test-id="novation-left-rail" id="novation-left-rail">${sidebar()}<div data-test-id="toggle-divider-container"><button type="button" class="divider" data-test-id="toggle-divider-button" aria-expanded="${state.sidebar === "expanded"}"></button></div></nav>
+          <div class="panel" id="panel" data-test-id="novation-main-content">${location.pathname.startsWith("/n/settings") ? settingsPage() : inbox()}</div>
+          <section class="rail" data-test-id="novation-right-rail" id="rail"><div><div id="right-rail-container" role="complementary"><ul role="tablist"><li id="CalendarForwardLink" role="tab">Calendar</li></ul></div></div></section>
+          <div data-test-id="compact-compose-container">${params.has("draft") ? "<div>Draft</div>" : ""}</div>`;
+        for (const [i, radio] of document.querySelectorAll('input[name="messageLayout"]').entries()) {
+          radio.addEventListener("change", () => localStorage.setItem("layout", (state.layout = i)));
+        }
+        document.querySelector('[data-test-id="toggle-divider-button"]').addEventListener("click", () => {
+          state.sidebar = state.sidebar === "expanded" ? "collapsed" : "expanded";
+          localStorage.setItem("sidebar", state.sidebar);
+          render();
+        });
+        renderList();
+      }
+      render();
+    </script>
+  </body>
+</html>

@@ -3,123 +3,110 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Yahoo Mail Classic Enhancer</title>
+    <title>Yahoo Mail Classic Look</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="header">
-      <div class="title-group">
-        <img src="icons/icon48.png" alt="" width="24" height="24" class="logo" />
-        <div>
-          <h1>Yahoo Mail Classic</h1>
-          <p class="subtitle">
-            <span id="status" role="status"></span> &middot; <span id="versionText"></span>
-          </p>
-        </div>
+      <img src="icons/icon48.png" alt="" width="28" height="28" class="logo" />
+      <div class="grow">
+        <h1>Yahoo Mail Classic Look</h1>
+        <p class="muted"><span id="status" role="status"></span> &middot; <span id="versionText"></span></p>
       </div>
-      <label class="switch" title="Master toggle">
-        <input
-          type="checkbox"
-          role="switch"
-          id="enabled"
-          aria-label="Enable Yahoo Mail Classic Enhancer"
-        />
+      <label class="switch">
+        <input type="checkbox" role="switch" id="enabled" aria-label="Turn Classic Look on or off" />
         <span class="slider"></span>
       </label>
     </header>
 
-    <main id="controls" class="controls">
-      <div class="row">
-        <div class="row-text">
-          <label for="hideRightRail" class="row-title">Hide right rail</label>
-          <span id="hideRightRailDesc" class="row-desc">Toggle off anytime for Yahoo Settings</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" role="switch" id="hideRightRail" aria-describedby="hideRightRailDesc" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div id="marginGroup" class="sub-row">
-        <div class="sub-row-header">
-          <label for="rightMarginPx">Right margin</label>
-          <output id="rightMarginVal" for="rightMarginPx" aria-live="off">16px</output>
-        </div>
-        <input
-          type="range"
-          id="rightMarginPx"
-          min="0"
-          max="48"
-          step="2"
-          value="16"
-        />
-      </div>
-
-      <div class="row">
-        <div class="row-text">
-          <label for="unreadContrast" class="row-title">High-contrast unread</label>
-          <span id="unreadContrastDesc" class="row-desc">Tint, bold text &amp; accent bar (auto light/dark)</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" role="switch" id="unreadContrast" aria-describedby="unreadContrastDesc" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="row">
-        <div class="row-text">
-          <label for="hideClutter" class="row-title">Hide ads, AI &amp; upsells</label>
-          <span id="hideClutterDesc" class="row-desc">Ad slots, Yahoo Scout/TLDR &amp; Mail Plus promos</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" role="switch" id="hideClutter" aria-describedby="hideClutterDesc" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <fieldset id="look" class="look">
-        <legend class="row-title">Look</legend>
-        <div class="segments">
-          <label><input type="radio" name="look" value="modern" /><span>Modern</span></label>
-          <label><input type="radio" name="look" value="classic" /><span>Classic</span></label>
-          <label><input type="radio" name="look" value="basic" /><span>Basic</span></label>
-          <label><input type="radio" name="look" value="custom" /><span>Custom</span></label>
-        </div>
-        <label id="lightRow" class="light-row">
-          <input type="checkbox" id="lightLooks" /> Original light colors, even in dark mode
-        </label>
-        <details id="lookDetails">
-          <summary>Choose each element</summary>
-          <label><input type="checkbox" id="squarePanels" /> Square panels</label>
-          <label><input type="checkbox" id="rowDividers" /> Lines between rows</label>
-          <label><input type="checkbox" id="hideAvatars" /> Hide avatars</label>
-          <label><input type="checkbox" id="classicFont" /> Classic font</label>
-          <label><input type="checkbox" id="linkSubjects" /> Blue subject links</label>
-          <label>
-            <select id="colors" aria-label="Colors">
-              <option value="yahoo">Yahoo colors</option>
-              <option value="2017">Classic colors</option>
-              <option value="basic">Basic colors</option>
-            </select>
-          </label>
-        </details>
-      </fieldset>
-    </main>
-
-    <div id="outdated" class="health problem" role="alert" hidden>
+    <div id="outdated" class="note problem" role="alert" hidden>
       New version <span id="newVersion"></span> is installed but not running yet.
-      <button type="button" id="reloadBtn" class="reset-btn">Reload now</button>
+      <button type="button" id="reloadBtn" class="button">Reload now</button>
       Then refresh Yahoo Mail.
     </div>
-    <p id="health" class="health" role="status" hidden></p>
+
+    <main id="controls">
+      <section id="setupCard" class="card" hidden>
+        <p id="setupText"></p>
+        <button type="button" id="setupBtn" class="button primary">Set up classic layout</button>
+        <button type="button" id="undoBtn" class="button" hidden>Restore previous layout</button>
+      </section>
+
+      <details name="section" open>
+        <summary>Inbox</summary>
+        <fieldset id="rowSize" class="inline">
+          <legend>Row height</legend>
+          <div class="segments">
+            <label><input type="radio" name="rowSize" value="compact" /><span>Compact</span></label>
+            <label><input type="radio" name="rowSize" value="cozy" /><span>Cozy</span></label>
+            <label><input type="radio" name="rowSize" value="yahoo" /><span>Yahoo</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="unreadStyle" class="inline">
+          <legend>Unread</legend>
+          <div class="segments">
+            <label><input type="radio" name="unreadStyle" value="bold" /><span>Bold</span></label>
+            <label><input type="radio" name="unreadStyle" value="highlight" /><span>Highlight</span></label>
+            <label><input type="radio" name="unreadStyle" value="off" /><span>Yahoo</span></label>
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="dayDivider" /> Line between today and earlier</label>
+        <label class="check"><input type="checkbox" id="showAddresses" /> Show sender addresses</label>
+        <label class="range" for="emailTextPct">Email text size <output id="emailTextPctValue" for="emailTextPct"></output></label>
+        <input type="range" id="emailTextPct" min="80" max="150" step="5" />
+      </details>
+
+      <details name="section">
+        <summary>Clean up</summary>
+        <label class="check"><input type="checkbox" id="hideClutter" /> Hide ads, AI cards &amp; upsells</label>
+        <label class="check"><input type="checkbox" id="hideExtras" /> Hide feedback, Home &amp; category labels</label>
+        <label class="check"><input type="checkbox" id="clearSidebar" /> Clearer folders and unread counts</label>
+        <label class="check"><input type="checkbox" id="hideRightRail" /> Hide the right panel</label>
+        <div id="marginGroup">
+          <label class="range" for="rightMarginPx">Right margin <output id="rightMarginPxValue" for="rightMarginPx"></output></label>
+          <input type="range" id="rightMarginPx" min="0" max="48" step="2" />
+        </div>
+        <p class="muted">The right panel holds Calendar and Contacts.</p>
+      </details>
+
+      <details name="section">
+        <summary>Look</summary>
+        <fieldset id="look">
+          <legend class="sr">Look</legend>
+          <div class="segments">
+            <label><input type="radio" name="look" value="classic" /><span>Classic</span></label>
+            <label><input type="radio" name="look" value="basic" /><span>Basic</span></label>
+            <label><input type="radio" name="look" value="modern" /><span>Modern</span></label>
+            <label><input type="radio" name="look" value="custom" /><span>Custom</span></label>
+          </div>
+        </fieldset>
+        <label class="range" for="colors">Theme
+          <select id="colors">
+            <option value="2017">Classic</option>
+            <option value="basic">Basic</option>
+            <option value="ocean">Ocean</option>
+            <option value="forest">Forest</option>
+            <option value="rose">Rose</option>
+            <option value="contrast">High contrast</option>
+            <option value="yahoo">Yahoo</option>
+          </select>
+        </label>
+        <label id="lightRow" class="check"><input type="checkbox" id="lightLooks" /> Original light colors, even in dark mode</label>
+        <div class="columns">
+          <label class="check"><input type="checkbox" id="squarePanels" /> Square corners</label>
+          <label class="check"><input type="checkbox" id="rowDividers" /> Lines between rows</label>
+          <label class="check"><input type="checkbox" id="hideAvatars" /> Hide sender pictures</label>
+          <label class="check"><input type="checkbox" id="classicFont" /> Classic font</label>
+          <label class="check"><input type="checkbox" id="linkSubjects" /> Blue subjects</label>
+        </div>
+      </details>
+    </main>
+
+    <p id="health" class="note" role="status" hidden></p>
 
     <footer class="footer">
-      <div class="tip">
-        <p id="shortcut" hidden><kbd id="shortcutKeys"></kbd> pauses or resumes</p>
-        <p id="tip">Tip: set Yahoo Settings &rarr; Density &rarr; Compact</p>
-        <p id="rowTip" hidden>For one-line rows, turn off the preview pane and choose Compact density in Yahoo Settings.</p>
-      </div>
-      <button type="button" id="resetBtn" class="reset-btn" aria-live="polite">Reset</button>
+      <p class="muted"><span id="shortcut" hidden><kbd id="shortcutKeys"></kbd> turns it on or off. </span>Not made by or affiliated with Yahoo.</p>
+      <button type="button" id="resetBtn" class="button" aria-live="polite">Reset</button>
     </footer>
 
     <script src="config.js"></script>

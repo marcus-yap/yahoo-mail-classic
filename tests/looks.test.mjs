@@ -4,10 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { launch, poll } from "./browser.mjs";
-import { COLORS, DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, ROOT, setup } from "./inbox.mjs";
+import { CHOICES, DEFAULTS, FIXTURE, LOOKS, LOOK_KEYS, PARTS, ROOT, setup } from "./inbox.mjs";
 
 const PART_IDS = { "right-rail": "rail", "left-rail": "novation-left-rail", header: "norrin-ybar-header",
-  page: "mail-app-component-container",  panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
+  page: "mail-app-component-container", list: "virtual-list",  panel: "panel", reader: "mail-reader-container", toolbar: "toolbar", row: "attr-unread" };
 // The same page after Yahoo renames every main marker the extension relies on.
 const RENAMED = Object.values(PARTS).reduce((html, { selectors: [main] }) => {
   const [, value] = main.match(/"([^"]+)"/);
@@ -18,12 +18,16 @@ const COMPOSE = {
   "rgb(125, 46, 255)": "yahoo",
   "rgb(15, 105, 255)": "2017",
   "rgb(91, 51, 150)": "basic",
+  "rgb(11, 114, 133)": "ocean",
+  "rgb(43, 122, 61)": "forest",
+  "rgb(184, 39, 90)": "rose",
+  "rgb(0, 0, 0)": "contrast",
 };
 
 /** A fingerprint of everything the look switches may change. */
 const readLook = async () => ({
   squarePanels: (await t.css("panel", "border-top-left-radius")) === "0px",
-  rowDividers: /rgb\((223, 227, 232|75, 75, 75)\)/.test(await t.css("attr-read", "box-shadow")),
+  rowDividers: /rgb\((223, 227, 232|75, 75, 75|118, 118, 118)\)/.test(await t.css("attr-read", "box-shadow")),
   hideAvatars:
     (await t.cssOf("#attr-read .avatar", "display")) === "none" &&
     (await t.cssOf("#attr-read .check", "display")) === "flex",
@@ -51,13 +55,13 @@ describe("looks", () => {
 
   it("applies each custom switch on its own", async () => {
     await t.openMail();
-    for (const colors of COLORS) {
-      await t.setSettings({ ...DEFAULTS, look: "custom", colors });
+    for (const colors of CHOICES.colors) {
+      await t.setSettings({ ...DEFAULTS, ...LOOKS.modern, look: "custom", colors });
       await t.settle();
       assert.deepEqual(await readLook(), { ...LOOKS.modern, colors }, colors);
     }
     for (const key of LOOK_KEYS.filter((k) => k !== "colors")) {
-      await t.setSettings({ ...DEFAULTS, look: "custom", [key]: true });
+      await t.setSettings({ ...DEFAULTS, ...LOOKS.modern, look: "custom", [key]: true });
       await t.settle();
       assert.deepEqual(await readLook(), { ...LOOKS.modern, [key]: true }, key);
     }
@@ -94,7 +98,7 @@ describe("looks", () => {
   });
 
   it("paints unread dots without confusing unread detection", async () => {
-    await t.setSettings({ look: "classic", unreadContrast: false });
+    await t.setSettings({ look: "classic", unreadStyle: "bold" });
     await t.openMail();
     await t.expectState("dot-unread", "unread");
     assert.match(await t.cssOf("#dot-unread .dot span", "box-shadow"), /rgb\(15, 105, 255\)/);
@@ -114,31 +118,15 @@ describe("looks", () => {
     assert.deepEqual(await readLook(), LOOKS.modern);
   });
 
-  it("carries over the v2.0.0 flat list, but not over a chosen look", async () => {
-    await t.popup.eval(`chrome.storage.local.clear()`);
-    await t.setSettings({ classicFlatStyle: true, compactChrome: true });
-    await t.worker.eval("migrateLegacySettings()");
-    assert.deepEqual(await t.getSettings(), { look: "custom", squarePanels: true, rowDividers: true });
-    await t.setSettings({ classicFlatStyle: true, look: "modern" });
-    await t.worker.eval("migrateLegacySettings()");
-    assert.equal((await t.getSettings()).look, "modern");
-  });
-
-  it("keeps the look of anyone who chose it under its old name", async () => {
+  it("keeps the classic look under its old name and drops unknown values", async () => {
     await t.openMail();
-    await t.setSettings({ ...DEFAULTS, look: "before" });
+    await t.setSettings({ look: "before" });
     await t.settle();
     assert.deepEqual(await readLook(), LOOKS.classic);
-    await t.setSettings({ ...DEFAULTS, look: "custom", colors: "classic" });
+    await t.setSettings({ look: "custom", ...LOOKS.modern, colors: "no-such-theme", rowSize: 7 });
     await t.settle();
-    assert.equal((await readLook()).colors, "2017");
-  });
-
-  it("carries over the v2.3.0 color switch", async () => {
-    await t.popup.eval(`chrome.storage.local.clear()`);
-    await t.setSettings({ look: "custom", classicColors: true });
-    await t.worker.eval("migrateLegacySettings()");
-    assert.deepEqual(await t.getSettings(), { look: "custom", colors: "2017" });
+    assert.equal((await readLook()).colors, DEFAULTS.colors);
+    assert.equal(await t.rootAttr("data-ymc-row-size"), DEFAULTS.rowSize);
   });
 });
 
@@ -235,40 +223,42 @@ describe("surviving Yahoo updates", () => {
     await t.openMail();
     await t.mail.eval(`document.querySelector("#list ul").replaceChildren()`);
     const { checks } = await t.health();
-    assert.deepEqual(checks, [{ label: "Right rail", status: "ok" }]);
+    assert.ok(checks.every(({ label }) => !/rows|unread/i.test(label)), JSON.stringify(checks));
+    assert.ok(checks.every(({ status }) => status === "ok"));
   });
 });
 
-describe("popup looks", () => {
-  const checked = (page) =>
-    page.eval(() => ({
+describe("popup", () => {
+  const shownLook = () =>
+    t.popup.eval(() => ({
       look: document.querySelector('input[name="look"]:checked').value,
-      on: [...document.querySelectorAll("#lookDetails input:checked")].map((el) => el.id),
+      font: document.getElementById("classicFont").checked,
+      avatars: document.getElementById("hideAvatars").checked,
+      colors: document.getElementById("colors").value,
     }));
 
-  it("turns a preset into a custom look when one element changes", async () => {
-    await t.popup.eval(`document.querySelector('input[value="classic"]').click()`);
-    await poll(async () => (await t.getSettings()).look === "classic", "look saved");
-    await poll(async () => (await checked(t.popup)).on.length === 4, "preset shown");
+  it("turns a preset into a custom look when one part changes", async () => {
+    await t.popup.eval(`document.querySelector('input[name="look"][value="basic"]').click()`);
+    await poll(async () => (await shownLook()).colors === "basic", "preset shown");
     await t.popup.eval(`document.getElementById("classicFont").click()`);
     await poll(async () => (await t.getSettings()).look === "custom", "custom saved");
-    const expected = LOOK_KEYS.filter((key) => LOOKS.classic[key] === true && key !== "classicFont");
-    await poll(async () => (await checked(t.popup)).look === "custom", "custom shown");
-    assert.deepEqual((await checked(t.popup)).on, expected);
-    assert.equal((await t.getSettings()).colors, "2017");
+    await poll(async () => (await shownLook()).look === "custom", "custom shown");
+    assert.deepEqual(await shownLook(), { look: "custom", font: false, avatars: true, colors: "basic" });
   });
 
-  it("fits the browser's 600px popup limit with everything showing", async () => {
-    await t.setSettings({ look: "basic" });
-    await poll(() => t.popup.eval(`!document.getElementById("rowTip").hidden`), "row tip");
-    const height = await t.popup.eval(() => {
-      document.getElementById("lookDetails").open = true;
+  it("fits the browser's 600px popup limit with any section open", async () => {
+    const heights = await t.popup.eval(async () => {
+      for (const id of ["setupCard", "undoBtn", "setupBtn"]) document.getElementById(id).hidden = false;
+      document.getElementById("setupText").textContent = "Get one line per email and the full folder list. Yahoo Mail will reload twice.";
       const health = document.getElementById("health");
       health.hidden = false;
       health.textContent = "Page check: can't find right rail, message rows, unread status. Yahoo may have changed its layout.";
-      return document.body.getBoundingClientRect().height;
+      return [...document.querySelectorAll("details")].map((section) => {
+        section.open = true;
+        return [section.querySelector("summary").textContent, document.body.getBoundingClientRect().height];
+      });
     });
-    assert.ok(height <= 600, `popup is ${height}px tall`);
+    for (const [name, height] of heights) assert.ok(height <= 600, `${name}: popup is ${height}px tall`);
   });
 
   it("shows the page check for the mail tab in front", async () => {

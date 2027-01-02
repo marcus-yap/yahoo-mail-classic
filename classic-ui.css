@@ -1,75 +1,74 @@
 /*
- * Yahoo Mail Classic Enhancer — Resilient Stylesheet
+ * Yahoo Mail Classic Look — Resilient Stylesheet
  *
- * Design rules for low maintenance across Yahoo Mail UI updates:
+ * Design rules for low maintenance across Yahoo Mail updates:
  *   1. Never target Yahoo's obfuscated/hashed Atomic CSS classes.
  *   2. Style page parts only through the data-ymc-part marks that content.js sets from
- *      parts.js, where every part has backup selectors. Inside a row, use ARIA roles,
+ *      parts.js, where every part has backup selectors. Inside a part, use ARIA roles,
  *      data-test-id hooks, and semantic id prefixes.
- *   3. Never override JS-managed virtualized row heights (avoids scroll glitches).
- *   4. Hide via CSS (display: none) instead of deleting React DOM nodes.
- *   5. Tweaks that default to on use negative gates to avoid flicker at document_start;
- *      looks default to off and use positive gates.
+ *   3. Never override the height of a row: Yahoo positions each one itself.
+ *   4. Hide with display: none instead of removing React's DOM nodes.
+ *   5. Gate every rule on a data-ymc-* attribute. Pausing removes them all.
  *   6. Row text meets WCAG AA (4.5:1) on every row background (checked by scripts/validate.mjs).
  */
 
-:root {
-  --ymc-right-margin: 16px;
+/* ==========================================================================
+   Palettes: list colors first, then the surrounding page
+   ========================================================================== */
 
-  /* Light theme palette */
+/* Yahoo's own purple */
+html[data-ymc-colors="yahoo"] {
   --ymc-unread-bg: #f3effe;
   --ymc-unread-bg-hover: #e8defd;
-  --ymc-unread-fg: #111827;
-  --ymc-unread-snippet: #374151;
+  --ymc-unread-fg: #1d2228;
+  --ymc-unread-snippet: #464e56;
   --ymc-unread-bar: #6001d2;
-
-  --ymc-read-bg: #f7f8fa;
-  --ymc-read-bg-hover: #eef0f4;
-  --ymc-read-fg: #4b5563;
-  --ymc-read-snippet: #565f6e;
-
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f0f3f5;
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
   --ymc-selected-bg: #e2d4fc;
+  --ymc-accent: #6001d2;
   --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
 }
 
-html[data-ymc-theme="dark"] {
-  --ymc-unread-bg: #262138;
-  --ymc-unread-bg-hover: #312a4a;
+html[data-ymc-theme="dark"][data-ymc-colors="yahoo"] {
+  --ymc-unread-bg: #2c2544;
+  --ymc-unread-bg-hover: #372e54;
   --ymc-unread-fg: #f8fafc;
   --ymc-unread-snippet: #cbd5e1;
-  --ymc-unread-bar: #a855f7;
-
+  --ymc-unread-bar: #b794f6;
   --ymc-read-bg: rgba(255, 255, 255, 0.015);
   --ymc-read-bg-hover: #262626;
   --ymc-read-fg: #b6bcc8;
-  --ymc-read-snippet: #a1a1aa;
-
-  --ymc-selected-bg: #37285c;
+  --ymc-read-snippet: #a8a8b0;
+  --ymc-selected-bg: #3d2d66;
+  --ymc-accent: #b794f6;
   --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
 }
-
-/* ---- Colors: each set defines the list, then the surrounding page ---- */
 
 /* 2017–2024 design */
 html[data-ymc-colors="2017"] {
-  --ymc-header-bg: linear-gradient(90deg, #5558e8, #6a1fe0);
-  --ymc-header-fg: #ffffff;
-  --ymc-logo-filter: brightness(0) invert(1);
-  --ymc-compose-bg: #0f69ff;
-  --ymc-page-bg: #e3e7ee;
-
   --ymc-unread-bg: #eaf3ff;
   --ymc-unread-bg-hover: #dcebff;
   --ymc-unread-fg: #1d2228;
   --ymc-unread-snippet: #464e56;
   --ymc-unread-bar: #0f69ff;
-
   --ymc-read-bg: #ffffff;
   --ymc-read-bg-hover: #f0f3f5;
-  --ymc-read-fg: #464e56;
-  --ymc-read-snippet: #5b636a;
-
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
   --ymc-selected-bg: #cfe3ff;
+  --ymc-accent: #0f69ff;
+  --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
+  --ymc-header-bg: linear-gradient(90deg, #5558e8, #6a1fe0);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #0f69ff;
+  --ymc-page-bg: #e3e7ee;
 }
 
 html[data-ymc-theme="dark"][data-ymc-colors="2017"] {
@@ -78,42 +77,60 @@ html[data-ymc-theme="dark"][data-ymc-colors="2017"] {
   --ymc-unread-fg: #f8fafc;
   --ymc-unread-snippet: #cbd5e1;
   --ymc-unread-bar: #4da3ff;
-
   --ymc-read-bg: rgba(255, 255, 255, 0.015);
   --ymc-read-bg-hover: #262626;
   --ymc-read-fg: #b6bcc8;
-  --ymc-read-snippet: #a1a1aa;
-
+  --ymc-read-snippet: #a8a8b0;
   --ymc-selected-bg: #1e3856;
+  --ymc-accent: #4da3ff;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
+  --ymc-header-bg: linear-gradient(90deg, #5558e8, #6a1fe0);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #0f69ff;
 }
 
 /* Basic Mail, as of 2013: white page with one solid purple bar */
 html[data-ymc-colors="basic"] {
+  --ymc-unread-bg: #f4effa;
+  --ymc-unread-bg-hover: #eae1f5;
+  --ymc-unread-fg: #1d2228;
+  --ymc-unread-snippet: #464e56;
+  --ymc-unread-bar: #5b3396;
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f0f3f5;
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
+  --ymc-selected-bg: #e4d9f2;
+  --ymc-accent: #5b3396;
+  --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
   --ymc-header-bg: #ffffff;
   --ymc-header-fg: #1d2228;
   --ymc-logo-filter: none;
   --ymc-compose-bg: #5b3396;
+  --ymc-page-bg: #ffffff;
   --ymc-side-bg: #f3f3f3;
   --ymc-side-fg: #333333;
-  --ymc-page-bg: #ffffff;
   --ymc-bar-bg: #5b3396;
   --ymc-bar-fg: #ffffff;
-
-  --ymc-unread-bg: #ffffff;
-  --ymc-unread-bg-hover: #f3f3f3;
-  --ymc-unread-fg: #000000;
-  --ymc-unread-snippet: #444444;
-  --ymc-unread-bar: #5b3396;
-
-  --ymc-read-bg: #ffffff;
-  --ymc-read-bg-hover: #f3f3f3;
-  --ymc-read-fg: #333333;
-  --ymc-read-snippet: #555555;
-
-  --ymc-selected-bg: #ece5f5;
 }
 
 html[data-ymc-theme="dark"][data-ymc-colors="basic"] {
+  --ymc-unread-bg: #33264a;
+  --ymc-unread-bg-hover: #3e2f59;
+  --ymc-unread-fg: #f8fafc;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #b48ae8;
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #b6bcc8;
+  --ymc-read-snippet: #a8a8b0;
+  --ymc-selected-bg: #412a5f;
+  --ymc-accent: #b48ae8;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
   --ymc-header-bg: #131313;
   --ymc-header-fg: #ffffff;
   --ymc-logo-filter: brightness(0) invert(1);
@@ -122,26 +139,241 @@ html[data-ymc-theme="dark"][data-ymc-colors="basic"] {
   --ymc-side-fg: #ffffff;
   --ymc-bar-bg: #5b3396;
   --ymc-bar-fg: #ffffff;
+}
 
-  --ymc-unread-bg: #323232;
+/* Theme: Ocean */
+html[data-ymc-colors="ocean"] {
+  --ymc-unread-bg: #e6f5f8;
+  --ymc-unread-bg-hover: #d5edf2;
+  --ymc-unread-fg: #1d2228;
+  --ymc-unread-snippet: #464e56;
+  --ymc-unread-bar: #0b7285;
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f0f3f5;
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
+  --ymc-selected-bg: #c5e6ed;
+  --ymc-accent: #0b7285;
+  --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
+  --ymc-header-bg: linear-gradient(90deg, #0b5f73, #0b7285);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #0b7285;
+  --ymc-page-bg: #dfeaed;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="ocean"] {
+  --ymc-unread-bg: #163239;
+  --ymc-unread-bg-hover: #1d3f48;
+  --ymc-unread-fg: #f8fafc;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #4dc4d9;
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #b6bcc8;
+  --ymc-read-snippet: #a8a8b0;
+  --ymc-selected-bg: #1a414a;
+  --ymc-accent: #4dc4d9;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
+  --ymc-header-bg: linear-gradient(90deg, #0b4a5a, #0b5f73);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #0b7285;
+}
+
+/* Theme: Forest */
+html[data-ymc-colors="forest"] {
+  --ymc-unread-bg: #eaf5ec;
+  --ymc-unread-bg-hover: #dbeedf;
+  --ymc-unread-fg: #1d2228;
+  --ymc-unread-snippet: #464e56;
+  --ymc-unread-bar: #2b7a3d;
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f0f3f5;
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
+  --ymc-selected-bg: #cde7d2;
+  --ymc-accent: #2b7a3d;
+  --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
+  --ymc-header-bg: linear-gradient(90deg, #22622f, #2b7a3d);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #2b7a3d;
+  --ymc-page-bg: #e2eae3;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="forest"] {
+  --ymc-unread-bg: #1c3322;
+  --ymc-unread-bg-hover: #24402b;
+  --ymc-unread-fg: #f8fafc;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #6fcf83;
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #b6bcc8;
+  --ymc-read-snippet: #a8a8b0;
+  --ymc-selected-bg: #24422c;
+  --ymc-accent: #6fcf83;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
+  --ymc-header-bg: linear-gradient(90deg, #1a4b24, #22622f);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #2b7a3d;
+}
+
+/* Theme: Rose */
+html[data-ymc-colors="rose"] {
+  --ymc-unread-bg: #fdeef2;
+  --ymc-unread-bg-hover: #fbdfe7;
+  --ymc-unread-fg: #1d2228;
+  --ymc-unread-snippet: #464e56;
+  --ymc-unread-bar: #b8275a;
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #f0f3f5;
+  --ymc-read-fg: #40484f;
+  --ymc-read-snippet: #4f575e;
+  --ymc-selected-bg: #f8d3de;
+  --ymc-accent: #b8275a;
+  --ymc-link: #0033cc;
+  --ymc-line: #dfe3e8;
+  --ymc-header-bg: linear-gradient(90deg, #9c1f4b, #b8275a);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #b8275a;
+  --ymc-page-bg: #f1e5e9;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="rose"] {
+  --ymc-unread-bg: #3d1f2a;
+  --ymc-unread-bg-hover: #4b2734;
+  --ymc-unread-fg: #f8fafc;
+  --ymc-unread-snippet: #cbd5e1;
+  --ymc-unread-bar: #f58fb0;
+  --ymc-read-bg: rgba(255, 255, 255, 0.015);
+  --ymc-read-bg-hover: #262626;
+  --ymc-read-fg: #b6bcc8;
+  --ymc-read-snippet: #a8a8b0;
+  --ymc-selected-bg: #54293a;
+  --ymc-accent: #f58fb0;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #4b4b4b;
+  --ymc-header-bg: linear-gradient(90deg, #7a183b, #9c1f4b);
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #b8275a;
+}
+
+/* Theme: High contrast */
+html[data-ymc-colors="contrast"] {
+  --ymc-unread-bg: #ffffff;
+  --ymc-unread-bg-hover: #e8e8e8;
+  --ymc-unread-fg: #000000;
+  --ymc-unread-snippet: #1a1a1a;
+  --ymc-unread-bar: #000000;
+  --ymc-read-bg: #ffffff;
+  --ymc-read-bg-hover: #e8e8e8;
+  --ymc-read-fg: #1a1a1a;
+  --ymc-read-snippet: #333333;
+  --ymc-selected-bg: #ffe98a;
+  --ymc-accent: #000000;
+  --ymc-link: #0000c8;
+  --ymc-line: #767676;
+  --ymc-header-bg: #000000;
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #000000;
+  --ymc-page-bg: #ffffff;
+  --ymc-side-bg: #ffffff;
+  --ymc-side-fg: #000000;
+  --ymc-bar-bg: #000000;
+  --ymc-bar-fg: #ffffff;
+}
+
+html[data-ymc-theme="dark"][data-ymc-colors="contrast"] {
+  --ymc-unread-bg: #000000;
   --ymc-unread-bg-hover: #262626;
   --ymc-unread-fg: #ffffff;
-  --ymc-unread-snippet: #cccccc;
-  --ymc-unread-bar: #b48ae8;
-
-  --ymc-read-bg: #323232;
+  --ymc-unread-snippet: #f0f0f0;
+  --ymc-unread-bar: #ffd400;
+  --ymc-read-bg: #000000;
   --ymc-read-bg-hover: #262626;
-  --ymc-read-fg: #c4c4c4;
-  --ymc-read-snippet: #acacac;
+  --ymc-read-fg: #f0f0f0;
+  --ymc-read-snippet: #dcdcdc;
+  --ymc-selected-bg: #4a3d00;
+  --ymc-accent: #ffd400;
+  --ymc-link: #9cc3ff;
+  --ymc-line: #8a8a8a;
+  --ymc-header-bg: #000000;
+  --ymc-header-fg: #ffffff;
+  --ymc-logo-filter: brightness(0) invert(1);
+  --ymc-compose-bg: #4d4d4d;
+  --ymc-side-bg: #000000;
+  --ymc-side-fg: #ffffff;
+  --ymc-bar-bg: #000000;
+  --ymc-bar-fg: #ffffff;
+}
 
-  --ymc-selected-bg: #412a5f;
+/* Classic unread style: no tint. Unread rows stand forward in strong black (or white),
+   and read rows recede. Placed after the themes so that it applies to all of them. */
+html[data-ymc-unread-style="bold"]:not([data-ymc-colors="contrast"]) {
+  --ymc-unread-bg: #ffffff;
+  --ymc-unread-bg-hover: #e9edf2;
+  --ymc-unread-fg: #000000;
+  --ymc-unread-snippet: #3d434a;
+  --ymc-read-bg: #f3f4f6;
+  --ymc-read-bg-hover: #e6e9ee;
+  --ymc-read-fg: #4b5563;
+  --ymc-read-snippet: #4f5866;
+}
+
+html[data-ymc-theme="dark"][data-ymc-unread-style="bold"]:not([data-ymc-colors="contrast"]) {
+  --ymc-unread-bg: #3c3c42;
+  --ymc-unread-bg-hover: #2b2b2f;
+  --ymc-unread-fg: #ffffff;
+  --ymc-unread-snippet: #d4d4da;
+  --ymc-read-bg: #2a2a2c;
+  --ymc-read-bg-hover: #1f1f21;
+  --ymc-read-fg: #b9bfca;
+  --ymc-read-snippet: #a8a8b0;
 }
 
 /* ==========================================================================
-   1. Right Rail -> Transparent Configurable Spacer
+   1. Layout: row size, right rail, email text size
    ========================================================================== */
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+/* Yahoo's list only draws the rows it thinks are visible, so shrinking rows directly
+   would break scrolling. Zooming the whole scroll area keeps its arithmetic intact;
+   the text is then scaled back up to its normal size. */
+html[data-ymc-rows="one-line"][data-ymc-row-size="compact"] {
+  --ymc-row-zoom: 0.7273; /* 44px rows become 32px */
+}
+
+html[data-ymc-rows="one-line"][data-ymc-row-size="cozy"] {
+  --ymc-row-zoom: 0.8637; /* 38px */
+}
+
+html[data-ymc-rows="one-line"]:is([data-ymc-row-size="compact"], [data-ymc-row-size="cozy"])
+  [data-ymc-part="list"] {
+  zoom: var(--ymc-row-zoom) !important;
+}
+
+html[data-ymc-rows="one-line"]:is([data-ymc-row-size="compact"], [data-ymc-row-size="cozy"])
+  [data-ymc-part="row"]
+  :is(
+    [id^="email-sender-"],
+    [id^="email-subject-"]:not([id*="snippet"]),
+    [id^="email-snippet-"],
+    [id^="email-date-"]
+  ) {
+  font-size: calc(14px / var(--ymc-row-zoom)) !important;
+  line-height: 26px !important;
+}
+
+html[data-ymc-hide-right-rail="true"]
   [data-ymc-part="right-rail"] {
   width: var(--ymc-right-margin) !important;
   min-width: var(--ymc-right-margin) !important;
@@ -156,33 +388,34 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
   pointer-events: none !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-right-rail="false"])
+html[data-ymc-hide-right-rail="true"]
   [data-ymc-part="right-rail"] > * {
   display: none !important;
 }
 
+html[data-ymc-enabled="true"]
+  [data-test-id="message-view-body-content"] {
+  zoom: var(--ymc-email-zoom) !important;
+}
+
 /* ==========================================================================
-   2. High-Contrast Unread vs. Read Rows
+   2. Unread and read rows
    ========================================================================== */
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state="unread"] {
   --ymc-row-fg: var(--ymc-unread-fg);
   --ymc-row-snippet: var(--ymc-unread-snippet);
   --ymc-row-weight: 700;
   background-color: var(--ymc-unread-bg) !important;
-  /* A background image, so row shadows stay free for dividers */
-  background-image: linear-gradient(var(--ymc-unread-bar), var(--ymc-unread-bar)) !important;
-  background-size: 4px 100% !important;
-  background-repeat: no-repeat !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state="unread"]:hover {
   background-color: var(--ymc-unread-bg-hover) !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state="read"] {
   --ymc-row-fg: var(--ymc-read-fg);
   --ymc-row-snippet: var(--ymc-read-snippet);
@@ -190,71 +423,189 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
   background-color: var(--ymc-read-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state="read"]:hover {
   background-color: var(--ymc-read-bg-hover) !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
-  [data-ymc-part="row"][data-ymc-state],
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+/* A background image, so row shadows stay free for dividers */
+html[data-ymc-unread-style="highlight"]
+  [data-ymc-part="row"][data-ymc-state="unread"] {
+  background-image: linear-gradient(var(--ymc-unread-bar), var(--ymc-unread-bar)) !important;
+  background-size: 4px 100% !important;
+  background-repeat: no-repeat !important;
+}
+
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state]
   :is(
     [id^="email-sender-"],
     [id^="email-subject-"]:not([id*="snippet"]),
-    [id^="email-date-"],
-    [data-test-id="senders"],
-    [data-test-id="message-subject"]
+    [id^="email-date-"]
   ) {
   color: var(--ymc-row-fg) !important;
 }
 
 /* Suspended while content.js probes Yahoo's own font weight on a row */
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state]:not([data-ymc-probe])
   :is(
     [id^="email-sender-"],
     [id^="email-subject-"]:not([id*="snippet"]),
-    [id^="email-date-"],
-    [data-test-id="senders"],
-    [data-test-id="message-subject"]
+    [id^="email-date-"]
   ) {
   font-weight: var(--ymc-row-weight) !important;
 }
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state]
-  :is([id^="email-snippet-"], [data-test-id="message-snippet"]) {
+  [id^="email-snippet-"] {
   color: var(--ymc-row-snippet) !important;
   font-weight: 400 !important;
 }
 
+/* Bigger, solid dots. Shadows, because content.js reads the dot's real background color. */
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
+  [data-ymc-part="row"][data-ymc-state="unread"]
+  [data-test-id="unread-indicator"]
+  button > span {
+  box-shadow: inset 0 0 0 8px var(--ymc-accent), 0 0 0 1.5px var(--ymc-accent) !important;
+}
+
 /* Yahoo's hover actions sit on their own background; blend it into the row */
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"][data-ymc-state]:hover > * {
   background-color: inherit !important;
 }
 
 /* Checked rows stay clearly highlighted */
-html:not([data-ymc-enabled="false"]):not([data-ymc-unread-contrast="false"])
+html:is([data-ymc-unread-style="bold"], [data-ymc-unread-style="highlight"])
   [data-ymc-part="row"]:has([role="checkbox"][aria-checked="true"]) {
   background-color: var(--ymc-selected-bg) !important;
 }
 
+/* A line where today's messages end. A shadow, because Yahoo uses ::before itself. */
+html[data-ymc-day-divider="true"][data-ymc-colors]
+  [data-ymc-part="row"][data-ymc-day="earlier"] {
+  box-shadow: inset 0 3px 0 0 var(--ymc-accent), inset 0 -1px 0 0 var(--ymc-line) !important;
+}
+
+/* Sender addresses, which Yahoo keeps in a tooltip */
+html[data-ymc-show-addresses="true"]
+  [data-ymc-part="row"]
+  [id^="email-sender-"][title*="@"]::after {
+  content: "  " attr(title);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* A sender column wide enough for a full name, whatever the row size */
+html[data-ymc-rows="one-line"]:is([data-ymc-row-size="compact"], [data-ymc-row-size="cozy"])
+  [data-ymc-part="row"]
+  div:has(> [id^="email-sender-"]) {
+  width: calc(180px / var(--ymc-row-zoom)) !important;
+}
+
+html[data-ymc-show-addresses="true"][data-ymc-rows="one-line"][data-ymc-row-size]
+  [data-ymc-part="row"][data-ymc-part]
+  div:has(> [id^="email-sender-"]) {
+  width: calc(320px / var(--ymc-row-zoom, 1)) !important;
+}
+
+html[data-ymc-rows="one-line"]:is([data-ymc-row-size="compact"], [data-ymc-row-size="cozy"], [data-ymc-show-addresses="true"])
+  [data-ymc-part="row"] > div:first-child {
+  width: max-content !important;
+  flex: none !important;
+}
+
 /* ==========================================================================
-   3. Hide Ads, AI Clutter & Upsells (never inside an email body)
+   3. Folder sidebar: readable names and visible unread counts
    ========================================================================== */
 
-html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="menu-list-item"],
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="menu-list-item"]
+  :is(a, a *) {
+  color: #2b2f36 !important;
+}
+
+html[data-ymc-theme="dark"][data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="menu-list-item"],
+html[data-ymc-theme="dark"][data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="menu-list-item"]
+  :is(a, a *) {
+  color: #e4e4e8 !important;
+}
+
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="menu-list-item"]:has([data-test-id="badge"]:not(:empty))
+  :is(a, a *) {
+  font-weight: 700 !important;
+}
+
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="badge"]:not(:empty) {
+  width: auto !important;
+  min-width: 20px !important;
+  height: 18px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  background: #6001d2 !important;
+}
+
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  div:has(> [data-test-id="badge"]:not(:empty)) {
+  width: auto !important;
+}
+
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="badge"]:not(:empty),
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="badge"]:not(:empty) * {
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+}
+
+html[data-ymc-clear-sidebar="true"]
+  [data-ymc-part="left-rail"]
+  [data-test-id="badge"]:not(:empty) * {
+  width: auto !important;
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   4. Clean-up (never inside an email's own content)
+   ========================================================================== */
+
+/* Ads, AI cards, and upsells. Names taken from Yahoo Mail's own code. */
+html[data-ymc-hide-clutter="true"]
   :is(
-    [data-test-id="right-rail-ad"],
+    [data-test-id="gam-iframe"],
+    [data-test-id^="gam-native-"],
+    [data-test-id^="leaderboard-ad"],
+    [data-test-id="mid-center-premium-ad"],
+    [data-test-id="preview-pane-search-ad"],
     [data-test-id="search-ad"],
+    [data-test-id="right-rail-ad"],
+    [data-test-id="top-promo-row"],
     [data-test-id="infinite-scroll-AD"],
     [data-test-id^="pencil-ad"],
     [data-test-id^="taboola-ad-"],
     [data-test-id="darla-container"],
-    [data-test-id="gam-iframe"],
-    [data-test-id="video-container"],
+    [data-test-id="visit-site-ad-disclosure-label"],
+    [data-test-id^="redirect-to-affiliate-link"],
     [data-test-id*="tldr" i],
     [data-test-id*="ai-summary" i],
     [data-test-id*="upsell" i],
@@ -264,158 +615,175 @@ html:not([data-ymc-enabled="false"]):not([data-ymc-hide-clutter="false"])
     iframe[src*="ads.yahoo" i],
     iframe[src*="amazon-adsystem" i],
     iframe[title*="advertis" i],
+    #ybar a[href*="/plus/"],
     div:has(> a[href^="https://api.taboola.com/"])
   ):not([data-test-id="message-view-body-content"] *) {
   display: none !important;
 }
 
+/* "Give feedback" and the link away to Yahoo's home page */
+html[data-ymc-hide-extras="true"]
+  :is(
+    #ybar-inserted-content > button:first-child:not(:has(svg)),
+    #ybar [role="toolbar"] > div:not([id]) > a[href*=".yahoo.com/"]
+  ) {
+  display: none !important;
+}
+
+/* The category label on every row, while the category tabs already say it */
+html[data-ymc-hide-extras="true"]
+  [data-ymc-part="page"]:has(#inbox-category-tab-list)
+  [data-ymc-part="row"]
+  :is(
+    div:has(+ div > [id^="email-subject-snippet-"]),
+    div:has(> [id^="email-sender-"]) + div[aria-hidden="false"]
+  ):not(:has([id^="email-"])) {
+  display: none !important;
+}
+
 /* ==========================================================================
-   4. Looks: every option stands alone; config.js lists what each look turns on
+   5. Looks: every option stands alone; config.js lists what each look turns on
    ========================================================================== */
 
 /* Square panels */
-html:not([data-ymc-enabled="false"])[data-ymc-square-panels="true"]
+html[data-ymc-square-panels="true"]
   :is(
     [data-ymc-part="panel"],
     [data-ymc-part="reader"],
     [data-ymc-part="toolbar"],
+    [data-ymc-part="list"],
     [data-ymc-part="row"]
   ) {
   border-radius: 0 !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-square-panels="true"]
+html[data-ymc-square-panels="true"]
   [data-ymc-part="left-rail"]
-  :is(button, a) {
+  :is(button, a, [data-test-id="menu-list-item"]) {
   border-radius: 4px !important;
 }
 
-/* Row dividers */
-html:not([data-ymc-enabled="false"])[data-ymc-row-dividers="true"]
+/* Lines between rows */
+html[data-ymc-row-dividers="true"]
   [data-ymc-part="row"] {
-  box-shadow: inset 0 -1px 0 0 #dfe3e8 !important;
+  box-shadow: inset 0 -1px 0 0 var(--ymc-line) !important;
 }
 
-html[data-ymc-theme="dark"]:not([data-ymc-enabled="false"])[data-ymc-row-dividers="true"]
-  [data-ymc-part="row"] {
-  box-shadow: inset 0 -1px 0 0 #4b4b4b !important;
-}
-
-/* Checkboxes instead of avatars: the swap Yahoo itself makes on hover, made permanent */
-html:not([data-ymc-enabled="false"])[data-ymc-hide-avatars="true"]
+/* Checkboxes instead of avatars. In tall rows the checkbox replaces the avatar on
+   hover; this makes that swap permanent. One-line rows always show both. */
+html[data-ymc-hide-avatars="true"]
   [data-ymc-part="row"]
-  div:has(> [role="checkbox"]):has(+ div img, + div svg) {
+  div:has(> [role="checkbox"]):not(:has([id^="email-"])):has(+ div img, + div svg) {
   display: flex !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-hide-avatars="true"]
+html[data-ymc-hide-avatars="true"]
   [data-ymc-part="row"]
-  div:has(> [role="checkbox"]) + div:has(img, svg) {
+  :is([data-test-id="avatar-search-by-sender"], div:has(> [role="checkbox"]) + div:has(img, svg)):not(:has([id^="email-"])) {
   display: none !important;
 }
 
-/* Colors: top bar, Compose button, sidebar, tab bar, and unread dots */
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+/* Colors: top bar, Compose button, sidebar, tab bar, and page background */
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo):has(#ybar-inserted-content) {
   background: var(--ymc-header-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-inserted-content)
   #ybar-logo > * {
   filter: var(--ymc-logo-filter) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo)
   #ybar-inserted-content > button,
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="header"]:has(#ybar-logo)
   #ybar-inserted-content > button * {
   color: var(--ymc-header-fg) !important;
   fill: var(--ymc-header-fg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="left-rail"]
   :is(button, a)[data-test-id*="compose" i] {
   background-color: var(--ymc-compose-bg) !important;
-  color: #ffffff !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="left-rail"]
-  :is(button, a)[data-test-id*="compose" i]
-  svg {
+  :is(button, a)[data-test-id*="compose" i],
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+  [data-ymc-part="left-rail"]
+  :is(button, a)[data-test-id*="compose" i] * {
   color: #ffffff !important;
   fill: #ffffff !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+html[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+  [data-ymc-part="left-rail"]
+  [data-test-id="badge"]:not(:empty) {
+  background: var(--ymc-compose-bg) !important;
+}
+
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="left-rail"] {
   background-color: var(--ymc-side-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="left-rail"]
-  :is(button, a):not([data-test-id*="compose" i], [data-test-id*="compose" i] *),
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+  :is(button, a):not([data-test-id*="compose" i], [data-test-id="menu-list-item-link"]),
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="left-rail"]
-  :is(button, a):not([data-test-id*="compose" i])
+  :is(button, a):not([data-test-id*="compose" i], [data-test-id="menu-list-item-link"])
   :is(div, span) {
   color: var(--ymc-side-fg) !important;
 }
 
-/* Page background: light theme only, since Yahoo's dark one already suits the dark palettes */
-html[data-ymc-theme="light"]:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
+/* Light theme only, since Yahoo's dark page already suits the dark palettes */
+html[data-ymc-theme="light"][data-ymc-colors]:not([data-ymc-colors="yahoo"])
   [data-ymc-part="page"] {
   background-color: var(--ymc-page-bg) !important;
 }
 
 /* Only while it shows the inbox tabs: action buttons and menus keep Yahoo's colors */
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="toolbar"]:has([role="tab"]) {
   background-color: var(--ymc-bar-bg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="toolbar"]:has([role="tab"])
   :is([role="tab"], [role="tab"] *, button:has(> svg:only-child):not([role]), button:not([role]) > svg:only-child) {
   color: var(--ymc-bar-fg) !important;
   fill: var(--ymc-bar-fg) !important;
 }
 
-html:not([data-ymc-enabled="false"])[data-ymc-colors="basic"]
+html:is([data-ymc-colors="basic"], [data-ymc-colors="contrast"])
   [data-ymc-part="toolbar"]
   [role="tab"][aria-selected="true"] > div:last-child:empty {
   background-color: var(--ymc-bar-fg) !important;
 }
 
-/* Blue underlined subjects; the repeated attribute outranks the contrast colors */
-html:not([data-ymc-enabled="false"])[data-ymc-link-subjects][data-ymc-link-subjects="true"]
-  [data-ymc-part="row"]
-  :is([id^="email-subject-"]:not([id*="snippet"]), [data-test-id="message-subject"]) {
+/* Blue underlined subjects; the repeated attribute outranks the unread colors */
+html[data-ymc-link-subjects][data-ymc-link-subjects="true"]
+  [data-ymc-part="row"][data-ymc-part]
+  [id^="email-subject-"]:not([id*="snippet"]) {
   color: var(--ymc-link) !important;
   text-decoration: underline !important;
 }
 
-/* A shadow, because content.js reads the dot's real background color */
-html:not([data-ymc-enabled="false"])[data-ymc-colors]:not([data-ymc-colors="yahoo"])
-  [data-ymc-part="row"][data-ymc-state="unread"]
-  [data-test-id="unread-indicator"]
-  button > span {
-  box-shadow: inset 0 0 0 8px var(--ymc-unread-bar) !important;
-}
-
 /* Classic font: page chrome and the message list, never an email's own text */
-html:not([data-ymc-enabled="false"])[data-ymc-classic-font="true"]
+html[data-ymc-classic-font="true"]
   :is(
     [data-ymc-part="header"],
     [data-ymc-part="left-rail"],
     [data-ymc-part="toolbar"],
     [data-ymc-part="row"]
   ),
-html:not([data-ymc-enabled="false"])[data-ymc-classic-font="true"]
+html[data-ymc-classic-font="true"]
   :is(
     [data-ymc-part="header"],
     [data-ymc-part="left-rail"],

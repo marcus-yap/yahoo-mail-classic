@@ -1,16 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Yahoo Mail Classic Enhancer",
-  "short_name": "YM Classic",
-  "version": "2.6.0",
-  "minimum_chrome_version": "111",
+  "name": "Yahoo Mail Classic Look",
+  "short_name": "Classic Look",
+  "version": "3.0.0",
+  "minimum_chrome_version": "128",
   "homepage_url": "https://github.com/marcus-yap/yahoo-mail-classic",
-  "description": "A cleaner, higher-contrast Yahoo Mail: hide the right rail, make unread mail stand out, and remove ads, AI cards, and upsells.",
+  "description": "Unofficial. One-line inbox, clear unread mail, full folder list, and fewer ads for the new Yahoo Mail. One click, easy to undo.",
   "permissions": [
     "storage"
   ],
   "action": {
-    "default_title": "Yahoo Mail Classic Enhancer",
+    "default_title": "Yahoo Mail Classic Look",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -47,7 +47,8 @@
       "js": [
         "config.js",
         "parts.js",
-        "content.js"
+        "content.js",
+        "setup.js"
       ],
       "run_at": "document_start"
     }

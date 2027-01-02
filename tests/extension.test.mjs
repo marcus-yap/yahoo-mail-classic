@@ -43,7 +43,7 @@ describe("unread classification", () => {
     await t.expectState("weight-unread", "unread");
     for (const n of [1, 3, 5, 6, 8]) assert.equal(await t.css(`email-subject-${n}`, "font-weight"), "700");
     for (const n of [2, 4]) assert.equal(await t.css(`email-subject-${n}`, "font-weight"), "400");
-    assert.equal(await t.css("attr-unread", "background-color"), "rgb(243, 239, 254)");
+    assert.equal(await t.css("attr-unread", "background-color"), "rgb(255, 255, 255)");
   });
 
   it("is not fooled by the word 'unread' in a subject line", async () => {
@@ -136,6 +136,7 @@ describe("master switch", () => {
     assert.equal(await t.css("ad", "display"), "block");
     await poll(async () => (await t.rowState("attr-unread")) === null, "row states cleared");
     assert.equal(await t.worker.eval("chrome.action.getBadgeText({})"), "OFF");
+    assert.equal(await t.rootAttr("data-ymc-colors"), null);
     await t.setSettings({ enabled: true });
     await t.expectState("attr-unread", "unread");
     assert.equal(await t.css("rail", "width"), "16px");
@@ -146,7 +147,7 @@ describe("master switch", () => {
     await t.settle();
     assert.equal(await t.css("rail", "width"), "16px");
     assert.equal(await t.rootAttr("data-ymc-enabled"), "true");
-    await poll(async () => (await t.worker.eval("chrome.action.getBadgeText({})")) === "ON", "ON badge");
+    await poll(async () => (await t.worker.eval("chrome.action.getBadgeText({})")) === "", "no badge");
   });
 
   it("toggles from the keyboard command", async () => {
@@ -171,13 +172,13 @@ describe("popup", () => {
       slider.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await poll(async () => (await t.getSettings()).rightMarginPx === 30, "margin saved");
-    assert.equal(await t.popup.eval(`document.getElementById("rightMarginVal").textContent`), "30px");
+    assert.equal(await t.popup.eval(`document.getElementById("rightMarginPxValue").textContent`), "30px");
   });
 
   it("never puts an older value back while the slider is moving", async () => {
     const shown = await t.popup.eval(async () => {
       const slider = document.getElementById("rightMarginPx");
-      const output = document.getElementById("rightMarginVal");
+      const output = document.getElementById("rightMarginPxValue");
       const area = chrome.storage.local;
       const realGet = area.get.bind(area);
 
@@ -227,7 +228,7 @@ describe("popup", () => {
 
   it("shows the saved state and version", async () => {
     await t.setSettings({ enabled: false, rightMarginPx: 8 });
-    await poll(async () => (await t.popup.eval(`document.getElementById("status").textContent`)) === "Paused", "Paused");
+    await poll(async () => (await t.popup.eval(`document.getElementById("status").textContent`)) === "Off", "Off");
     assert.equal(await t.popup.eval(`document.getElementById("rightMarginPx").value`), "8");
     const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
     assert.equal(await t.popup.eval(`document.getElementById("versionText").textContent`), `v${version}`);

@@ -58,6 +58,7 @@ const jsFiles = [
   "config.js",
   "parts.js",
   "content.js",
+  "setup.js",
   "background.js",
   "popup.js",
   "scripts/validate.mjs",
@@ -65,6 +66,7 @@ const jsFiles = [
   "tests/inbox.mjs",
   "tests/extension.test.mjs",
   "tests/looks.test.mjs",
+  "tests/layout.test.mjs",
 ];
 
 for (const rel of jsFiles) {
@@ -101,6 +103,12 @@ for (const rel of ["classic-ui.css", "popup.css"]) {
 }
 console.log("OK CSS validation (balanced braces, 0 class selectors in classic-ui.css, virtualized heights untouched)");
 
+const sandbox = vm.createContext({});
+for (const file of ["config.js", "parts.js"]) {
+  vm.runInContext(readText(file), sandbox, { filename: file });
+}
+const { YMC } = sandbox;
+
 // 4. Verify row text meets WCAG AA on every row background it can appear on
 const AA_TEXT = 4.5;
 // Yahoo's own dark list background, which shows through translucent read rows.
@@ -108,7 +116,7 @@ const DARK_SURFACE = [50, 50, 50];
 
 function readPalette(selector) {
   const css = stripCssComments(readText("classic-ui.css"));
-  const start = css.search(new RegExp(`^${selector.replace(/[[\]"]/g, "\\$&")} \\{`, "m"));
+  const start = css.search(new RegExp(`^${selector.replace(/[[\]().*+?^$|]/g, "\\$&")} \\{`, "m"));
   assert(start !== -1, `Palette not found: ${selector}`);
   const block = css.slice(start).match(/\{([^}]*)\}/)[1];
   return Object.fromEntries(
@@ -140,56 +148,64 @@ function contrast(a, b) {
 }
 
 let lowest = Infinity;
-for (const [theme, selector, surface] of [
-  ["light", ":root", [255, 255, 255]],
-  ["dark", 'html[data-ymc-theme="dark"]', DARK_SURFACE],
-  ...["2017", "basic"].flatMap((name) => [
-    [`${name} light`, `html[data-ymc-colors="${name}"]`, [255, 255, 255]],
-    [`${name} dark`, `html[data-ymc-theme="dark"][data-ymc-colors="${name}"]`, DARK_SURFACE],
-  ]),
-]) {
-  const dark = selector.includes('theme="dark"');
-  const palette = {
-    link: readPalette(dark ? 'html[data-ymc-theme="dark"]' : ":root").link,
-    ...readPalette(selector),
-  };
-  const pairs = ["unread", "read"].flatMap((state) =>
-    [`${state}-bg`, `${state}-bg-hover`, "selected-bg"].map((bg) => ["link", bg])
-  );
-  for (const area of ["header", "bar", "side"]) {
-    if (palette[`${area}-bg`]?.startsWith("#")) pairs.push([`${area}-fg`, `${area}-bg`]);
-  }
-  for (const [fg, bg] of pairs) {
-    const ratio = contrast(toRgb(palette[fg], surface), toRgb(palette[bg], surface));
-    assert(ratio >= AA_TEXT, `${theme} ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below ${AA_TEXT}:1`);
-    lowest = Math.min(lowest, ratio);
-  }
-  for (const state of ["unread", "read"]) {
-    for (const fg of [`${state}-fg`, `${state}-snippet`]) {
-      for (const bg of [`${state}-bg`, `${state}-bg-hover`, "selected-bg"]) {
+let checked = 0;
+const tooFaint = [];
+for (const name of YMC.CHOICES.colors) {
+  for (const dark of [false, true]) {
+    const surface = dark ? DARK_SURFACE : [255, 255, 255];
+    const themed = dark ? 'html[data-ymc-theme="dark"]' : "html";
+    const theme = readPalette(`${themed}[data-ymc-colors="${name}"]`);
+    const bold = readPalette(`${themed}[data-ymc-unread-style="bold"]:not([data-ymc-colors="contrast"])`);
+
+    for (const [style, overrides] of [["highlight", {}], ["bold", name === "contrast" ? {} : bold]]) {
+      const palette = { ...theme, ...overrides };
+      const pairs = ["unread", "read"].flatMap((state) =>
+        [`${state}-bg`, `${state}-bg-hover`, "selected-bg"].flatMap((bg) =>
+          [`${state}-fg`, `${state}-snippet`, "link"].map((fg) => [fg, bg])
+        )
+      );
+      for (const area of ["header", "bar", "side"]) {
+        // A gradient is as readable as its least readable color.
+        for (const color of palette[`${area}-bg`]?.match(/#[0-9a-f]{6}/gi) ?? []) {
+          palette[`${area} ${color}`] = color;
+          pairs.push([`${area}-fg`, `${area} ${color}`]);
+        }
+      }
+      if (palette["compose-bg"]) {
+        palette.white = "#ffffff";
+        pairs.push(["white", "compose-bg"]);
+      }
+      for (const [fg, bg] of pairs) {
         const ratio = contrast(toRgb(palette[fg], surface), toRgb(palette[bg], surface));
-        assert(ratio >= AA_TEXT, `${theme} ${fg} on ${bg} is ${ratio.toFixed(2)}:1, below ${AA_TEXT}:1`);
+        const where = `${name} ${dark ? "dark" : "light"} ${style}: ${fg} on ${bg}`;
+        if (ratio < AA_TEXT) tooFaint.push(`${where} is ${ratio.toFixed(2)}:1`);
         lowest = Math.min(lowest, ratio);
+        checked++;
       }
     }
   }
 }
-console.log(`OK row contrast (lowest ${lowest.toFixed(2)}:1, WCAG AA needs ${AA_TEXT}:1)`);
+assert(tooFaint.length === 0, `Contrast below ${AA_TEXT}:1\n  ${tooFaint.join("\n  ")}`);
+console.log(`OK contrast (${checked} color pairs, lowest ${lowest.toFixed(2)}:1, WCAG AA needs ${AA_TEXT}:1)`);
 
 // 5. Verify config.js defaults match popup.html controls
-const sandbox = vm.createContext({});
-for (const file of ["config.js", "parts.js"]) {
-  vm.runInContext(readText(file), sandbox, { filename: file });
-}
 const defaults = sandbox.YMC?.DEFAULTS;
 assert(defaults && typeof defaults === "object", "YMC.DEFAULTS missing from config.js");
 
 const popupHtml = readText("popup.html");
-const configKeys = Object.keys(defaults);
+for (const id of [...popupHtml.matchAll(/for="([^"]+)"/g)].map(([, id]) => id)) {
+  assert(popupHtml.includes(`id="${id}"`), `Label points at missing id="${id}" in popup.html`);
+}
 const popupIds = [...readText("popup.js").matchAll(/byId\("([^"]+)"\)/g)].map(([, id]) => id);
-const requiredIds = new Set([...configKeys, ...popupIds]);
+const requiredIds = new Set([...Object.keys(defaults), ...popupIds]);
 for (const id of requiredIds) {
   assert(popupHtml.includes(`id="${id}"`), `Missing id="${id}" in popup.html`);
+}
+for (const [key, values] of Object.entries(YMC.CHOICES)) {
+  for (const value of values) {
+    const control = key === "colors" ? `<option value="${value}">` : `name="${key}" value="${value}"`;
+    assert(popupHtml.includes(control), `popup.html has no control for ${key}: ${value}`);
+  }
 }
 console.log(`OK popup.html bindings (${requiredIds.size} ids verified)`);
 
@@ -207,18 +223,14 @@ for (const [name, { label, selectors }] of parts) {
     assert(!/\.[a-z_]/i.test(selector.replace(/"[^"]*"/g, '""')), `Class selector in parts.js: ${selector}`);
   }
 }
-for (const key of sandbox.YMC.LOOK_KEYS) {
-  if (key === "colors") continue;
-  const attr = `data-ymc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="true"`;
-  assert(uiCss.includes(attr), `Look switch "${key}" has no rule gated on ${attr}`);
+for (const key of Object.keys(YMC.DEFAULTS)) {
+  if (["enabled", "look", "lightLooks"].includes(key) || key in YMC.RANGES) continue;
+  const attr = `data-ymc-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+  const gates = key in YMC.CHOICES ? YMC.CHOICES[key].filter((v) => !["yahoo", "off"].includes(v)) : ["true"];
+  for (const value of gates) {
+    assert(uiCss.includes(`${attr}="${value}"`), `Setting "${key}" has no rule gated on ${attr}="${value}"`);
+  }
 }
-for (const name of sandbox.YMC.COLORS) {
-  assert(uiCss.includes(`data-ymc-colors="${name}"`), `Colors "${name}" have no rules`);
-  assert(popupHtml.includes(`<option value="${name}">`), `Colors "${name}" missing from popup.html`);
-}
-for (const name of [...Object.keys(sandbox.YMC.LOOKS), "custom"]) {
-  assert(popupHtml.includes(`name="look" value="${name}"`), `Look "${name}" missing from popup.html`);
-}
-const avatar = readText("content.js").match(/const AVATAR = '(.+)';/)?.[1];
+const avatar = readText("content.js").match(/const AVATAR =\s+'(.+)';/)?.[1];
 assert(avatar && uiCss.includes(avatar), "AVATAR in content.js does not match classic-ui.css");
-console.log(`OK page parts (${parts.length} parts with backups, ${sandbox.YMC.LOOK_KEYS.length} look options)`);
+console.log(`OK page parts (${parts.length} parts with backups, ${Object.keys(YMC.DEFAULTS).length} settings)`);
